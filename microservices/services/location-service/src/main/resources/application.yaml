@@ -15,7 +15,12 @@ spring:
       ddl-auto: update
     show-sql: true
 
-
+  cache:
+    type: redis
+  data:
+    redis:
+      host: localhost
+      port: 6380
 
 eureka:
   client:
@@ -32,3 +37,4 @@ management:
   zipkin:
     tracing:
       endpoint: http://localhost:9411/api/v2/spans
+

@@ -7,12 +7,14 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serializable;
+
 @Embeddable
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
 @Data
-public class Address {
+public class Address implements Serializable {
     private  String street;
     private String postalCode;
 

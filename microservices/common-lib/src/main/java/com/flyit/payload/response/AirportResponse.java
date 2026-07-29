@@ -8,13 +8,14 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.io.Serializable;
 import java.time.ZoneId;
 
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-public class AirportResponse {
+public class AirportResponse implements Serializable {
 
     private Long id;
     private String iataCode;

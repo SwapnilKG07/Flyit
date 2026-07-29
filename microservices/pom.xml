@@ -17,6 +17,8 @@
         <module>services</module>
     </modules>
 
+
+
     <properties>
         <java.version>26</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -63,7 +65,7 @@
                             <path>
                                 <groupId>org.projectlombok</groupId>
                                 <artifactId>lombok</artifactId>
-                                <version>${lombok.version}</version>
+                                <version>1.18.46</version>
                             </path>
                         </annotationProcessorPaths>
                     </configuration>
