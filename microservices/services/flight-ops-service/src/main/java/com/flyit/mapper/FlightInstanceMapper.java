@@ -1,0 +1,98 @@
+package com.flyit.mapper;
+
+
+import com.flyit.enums.FlightStatus;
+import com.flyit.model.Flight;
+import com.flyit.model.FlightInstance;
+import com.flyit.payload.request.FlightInstanceRequest;
+import com.flyit.payload.response.*;
+
+public class FlightInstanceMapper {
+    public static FlightInstance toEntity(FlightInstanceRequest flightInstanceRequest, Flight flight) {
+        if (flightInstanceRequest == null || flight == null) return null;
+        return FlightInstance.builder()
+                .airlineId(flight.getAirlineId())
+                .flight(flight)
+                .departureAirportId(
+                        flightInstanceRequest.getDepartureAirportId() != null ? flightInstanceRequest.getDepartureAirportId() : flight.getDepartureAirportId()
+                )
+                .arrivalAirportId(
+                        flightInstanceRequest.getArrivalAirportId() != null ? flightInstanceRequest.getArrivalAirportId() : flight.getArrivalAirportId()
+                ).scheduleId(flightInstanceRequest.getScheduleId())
+                .departureDateTime(flightInstanceRequest.getDepartureDateTime())
+                .arrivalDateTime(flightInstanceRequest.getArrivalDateTime())
+                .status(FlightStatus.SCHEDULED)
+                .minAdvanceBookingDays(flightInstanceRequest.getMinAdvancedBookingDays())
+                .maxAdvanceBookingDays(flightInstanceRequest.getMaxAdvancedBookingDays())
+                .economyPrice(flight.getEconomyPrice())
+                .businessPrice(flight.getBusinessPrice())
+                .firstClassPrice(flight.getFirstClassPrice())
+                .isActive(
+                        flightInstanceRequest.getIsActive() != null ? flightInstanceRequest.getIsActive() : true
+
+                ).build();
+    }
+
+    public static FlightInstanceResponse toResponse(FlightInstance fi,
+                                                    AircraftResponse aircraftResponse,
+                                                    AirlineResponse airlineResponse,
+                                                    AirportResponse departureAirport,
+                                                    AirportResponse arrivalAirport
+    ) {
+        if (fi == null) return null;
+        return FlightInstanceResponse.builder()
+                .id(fi.getId())
+                .flightId(fi.getFlight().getId() !=null ?fi.getFlight().getId():null)
+                .flightNumber(fi.getFlight().getId() !=null ?fi.getFlight().getFlightNumber():null)
+                .airlineId(fi.getAirlineId())
+                .airlineName(airlineResponse.getName())
+                .airlineLogo(airlineResponse.getLogoUrl())
+                .aircraftId(aircraftResponse.getId())
+                .aircraftModal(aircraftResponse.getModel())
+                .aircraftCode(aircraftResponse.getCode())
+                .departureAirport(departureAirport)
+                .arrivalAirport(arrivalAirport)
+                .departureDateTime(fi.getDepartureDateTime())
+                .arrivalDateTime(fi.getArrivalDateTime())
+                .formatedDuration(fi.getFormatedDuration())
+                .totalSeats(fi.getTotalSeats())
+                .availableSeats(fi.getAvailableSeats())
+                .status(fi.getStatus())
+                .economyPrice(fi.getEconomyPrice())
+                .businessPrice(fi.getBusinessPrice())
+                .firstClassPrice(fi.getFirstClassPrice())
+                .minAdvanceBookingDays(fi.getMinAdvanceBookingDays())
+                .maxAdvanceBookingDays(fi.getMaxAdvanceBookingDays())
+                .isActive(fi.getIsActive())
+                .build();
+    }
+
+    public static void updateEntity(FlightInstanceRequest request, FlightInstance existing) {
+        if (request == null || existing == null) return;
+        
+        if (request.getDepartureAirportId() != null) {
+            existing.setDepartureAirportId(request.getDepartureAirportId());
+        }
+        if (request.getArrivalAirportId() != null) {
+            existing.setArrivalAirportId(request.getArrivalAirportId());
+        }
+        if (request.getScheduleId() != null) {
+            existing.setScheduleId(request.getScheduleId());
+        }
+        if (request.getDepartureDateTime() != null) {
+            existing.setDepartureDateTime(request.getDepartureDateTime());
+        }
+        if (request.getArrivalDateTime() != null) {
+            existing.setArrivalDateTime(request.getArrivalDateTime());
+        }
+        if (request.getMinAdvancedBookingDays() != null) {
+            existing.setMinAdvanceBookingDays(request.getMinAdvancedBookingDays());
+        }
+        if (request.getMaxAdvancedBookingDays() != null) {
+            existing.setMaxAdvanceBookingDays(request.getMaxAdvancedBookingDays());
+        }
+        if (request.getIsActive() != null) {
+            existing.setIsActive(request.getIsActive());
+        }
+    }
+}
