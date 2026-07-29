@@ -1,0 +1,68 @@
+server:
+  port: 8080
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    preferIpAddress: true
+
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          routes:
+            - id: airline-service-route
+              uri: lb://AIRLINE-CORE-SERVICE
+              predicates:
+                - Path=/api/airline,/api/airline/**,/api/aircrafts,/api/aircrafts/**
+              filters:
+                - AuthenticationFilter
+
+            - id: location-service-route
+              uri: lb://LOCATION-SERVICE
+              predicates:
+                - Path=/api/cities,/api/cities/**,/api/airports,/api/airports/**
+              filters:
+                - AuthenticationFilter
+
+            - id: flight-ops-service-route
+              uri: lb://FLIGHT-OPS-SERVICE
+              predicates:
+                - Path=/api/flights,/api/flights/**,/api/flight-schedules,/api/flight-schedules/**,/api/flight-instance,/api/flight-instance/**
+              filters:
+                - AuthenticationFilter
+
+            - id: user-service-route
+              uri: lb://USER-SERVICE
+              predicates:
+                - Path=/auth,/auth/**,/api/users,/api/users/**
+              filters:
+                - AuthenticationFilter
+
+            - id: booking-service-route
+              uri: lb://BOOKING-SERVICE
+              predicates:
+                - Path=/api/bookings,/api/bookings/**
+              filters:
+                - AuthenticationFilter
+
+            - id: pricing-service-route
+              uri: lb://PRICING-SERVICE
+              predicates:
+                 - Path=/api/pricing,/api/pricing/**
+              filters:
+                 - AuthenticationFilter
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0 # Tells it to trace 100% of requests (don't do 1.0 in production!)
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans
