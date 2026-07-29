@@ -1,0 +1,20 @@
+server:
+  port: 5006
+spring:
+  application:
+    name: pricing-service
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    preferIpAddress: true
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0 # Tells it to trace 100% of requests (don't do 1.0 in production!)
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans
