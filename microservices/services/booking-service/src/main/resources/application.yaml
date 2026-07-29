@@ -1,0 +1,39 @@
+server:
+  port: 5003
+
+spring:
+  application:
+    name: booking-service
+  datasource:
+    url: jdbc:mysql://localhost:3306/flyit_booking_db
+    username: root
+    password: CHANGE_ME_DB_PASSWORD
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: true
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://localhost:8761/eureka/
+  instance:
+    preferIpAddress: true
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      pricingService:
+        registerHealthIndicator: true
+        slidingWindowSize: 5
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10000ms
+
+management:
+  tracing:
+    sampling:
+      probability: 1.0 # Tells it to trace 100% of requests (don't do 1.0 in production!)
+  zipkin:
+    tracing:
+      endpoint: http://localhost:9411/api/v2/spans
