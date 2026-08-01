@@ -13,6 +13,8 @@ import org.springframework.cache.annotation.CachePut;
 import org.springframework.stereotype.Service;
 import org.springframework.cache.annotation.Cacheable;
 import org.springframework.cache.annotation.CacheEvict;
+
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
@@ -131,9 +133,9 @@ public class AirportServiceImpl implements AirportService {
         return AirportMapper.toResponse(airportRepository.save(airport));
     }
 
+
     @Override
-    @CacheEvict(value = "airports", key = "#p0")
-    @CacheEvict(value = "airportsByCity", allEntries = true)
+    @CacheEvict(value = {"airportsByCity","airports"}, key = "#p0", allEntries = true)
     public void deleteAirport(Long id) throws Exception {
         Airport airport = airportRepository.findById(id).orElseThrow(() -> new Exception("Airport does not exists with id: " + id));
         airportRepository.delete(airport);
