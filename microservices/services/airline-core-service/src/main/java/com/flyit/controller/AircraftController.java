@@ -1,8 +1,12 @@
 package com.flyit.controller;
 
+import com.flyit.mapper.AircraftMapper;
+import com.flyit.model.Aircraft;
 import com.flyit.payload.request.AircraftRequest;
+import com.flyit.payload.request.SeatMapRequest;
 import com.flyit.payload.response.AircraftResponse;
 import com.flyit.payload.response.ApiResponse;
+import com.flyit.payload.response.SeatMapResponse;
 import com.flyit.service.AircraftService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -55,5 +59,16 @@ public class AircraftController {
     ) throws Exception {
         aircraftService.deleteAircraft(id, userId);
         return ResponseEntity.ok(new ApiResponse("Aircraft deleted successfully"));
+    }
+
+    @GetMapping("/{id}/seat-map")
+    public ResponseEntity<SeatMapResponse> getAircraftSeatMap(@PathVariable("id") Long id, @RequestHeader("X-User-Id") Long userId) throws Exception {
+        return ResponseEntity.ok(aircraftService.getAircraftSeatMap(id, userId));
+    }
+
+    @PostMapping("/{id}/seat-map")
+    @PutMapping("/{id}/seat-map") // Add this!
+    public ResponseEntity<SeatMapResponse> createSeatMap(@PathVariable("id") Long id, @RequestHeader("X-User-Id") Long userId, @RequestBody SeatMapRequest request) throws Exception {
+        return ResponseEntity.ok(aircraftService.createSeatMap(request, userId,id));
     }
 }

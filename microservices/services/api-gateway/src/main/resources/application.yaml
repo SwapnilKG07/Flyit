@@ -34,7 +34,7 @@ spring:
             - id: flight-ops-service-route
               uri: lb://FLIGHT-OPS-SERVICE
               predicates:
-                - Path=/api/flights,/api/flights/**,/api/flight-schedules,/api/flight-schedules/**,/api/flight-instance,/api/flight-instance/**
+                - Path=/api/flights,/api/flights/**,/api/flight-schedules,/api/flight-schedules/**,/api/flight-instance,/api/flight-instance/**,/api/seats,/api/seats/**
               filters:
                 - AuthenticationFilter
 

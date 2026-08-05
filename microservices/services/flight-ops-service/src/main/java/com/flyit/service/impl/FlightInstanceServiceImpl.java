@@ -1,19 +1,16 @@
 package com.flyit.service.impl;
 
-
 import com.flyit.client.AirportClient;
 import com.flyit.mapper.FlightInstanceMapper;
 import com.flyit.model.Flight;
 import com.flyit.model.FlightInstance;
 import com.flyit.payload.request.FlightInstanceRequest;
-import com.flyit.payload.response.AircraftResponse;
-import com.flyit.payload.response.AirlineResponse;
-import com.flyit.payload.response.AirportResponse;
-import com.flyit.payload.response.FlightInstanceResponse;
+import com.flyit.payload.response.*;
 import com.flyit.repository.FlightInstanceRepository;
 import com.flyit.repository.FlightRepository;
 import com.flyit.service.FlightInstanceService;
 import com.flyit.client.AirlineClient;
+import com.flyit.service.FlightSeatService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -30,6 +27,7 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
     private final FlightRepository flightRepository;
     private final AirlineClient airlineClient;
     private final AirportClient airportClient;
+    private final FlightSeatService flightSeatService;
 
     @Override
     public FlightInstanceResponse createFlightInstance(Long userId, FlightInstanceRequest flightInstanceRequest) throws Exception {
@@ -61,9 +59,7 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
         flightInstance.setAvailableSeats(aircraft.getTotalSeats());
 
         FlightInstance saved = flightInstanceRepository.save(flightInstance);
-
-        //todo seat service : create seat instances
-
+        flightSeatService.generateSeatsForFlight(saved, aircraft.getId(), userId);
         return FlightInstanceMapper.toResponse(saved,aircraft,airline,departureAirport,arrivalAirport);
     }
 

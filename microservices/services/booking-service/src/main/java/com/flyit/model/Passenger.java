@@ -22,4 +22,7 @@ public class Passenger {
     @JoinColumn(name = "booking_id", nullable = false)
     @JsonIgnore
     private Booking booking;
+
+    private Long seatId;
+    private String seatCode;
 }

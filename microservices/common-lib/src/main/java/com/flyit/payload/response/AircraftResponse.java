@@ -10,7 +10,7 @@ import java.time.LocalDateTime;
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
-@Builder
+    @Builder
 public class AircraftResponse {
     private Long Id;
     private String code;

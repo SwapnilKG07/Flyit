@@ -1,5 +1,6 @@
 package com.flyit.model;
 
+import com.fasterxml.jackson.annotation.JsonManagedReference;
 import com.flyit.enums.AircraftStatus;
 import jakarta.persistence.*;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
@@ -10,6 +11,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.List;
 
 @Data
 @Entity
@@ -81,6 +83,11 @@ public class Aircraft {
     private LocalDateTime updatedAt;
 
     private LocalDate nextMaintenanceDate;
+
+    // Tell Jackson to serialize the decks downwards when an Aircraft is requested
+    @JsonManagedReference
+    @OneToMany(mappedBy = "aircraft", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<AircraftDeck> decks;
 
     public Integer getTotalSeats(){
         return premiumEconomySeats+economySeats+firstClassSeats+businessSeats;
