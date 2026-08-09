@@ -1,0 +1,141 @@
+import React from 'react'
+import type { FlightInstanceResponse } from '../../../types'
+import { Avatar, Button, Card, Typography } from '@heroui/react'
+
+interface FlightsDisplayCardProps {
+    data: FlightInstanceResponse
+}
+
+const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data }) => {
+    return (
+        <Card className='flex flex-col bg-white md:flex-row w-full gap-2 mb-4 p-4 rounded-md shadow-sm border border-outline-variant/30'>
+            <div className='w-full flex-1'>
+                <div className="flex flex-row items-center gap-4">
+                    {/* Left Side: Avatar */}
+                    <Avatar size="lg">
+                        ✈
+                    </Avatar>
+
+                    {/* Right Side: Details Stack */}
+                    <div className="flex flex-col">
+                        {/* Airline Name - High Emphasis */}
+                        <Typography type="body" className="text-primary font-bold text-base leading-tight">
+                            {data.airlineName}
+                        </Typography>
+
+                        {/* Aircraft Info - Low Emphasis, Smaller Size */}
+                        <div className="flex flex-row items-center gap-1.5 mt-0.5">
+                            <Typography type="body" className="text-on-surface-variant text-sm font-medium">
+                                {data.aircraftCode}
+                            </Typography>
+
+                            <div className="w-1 h-1 rounded-full bg-outline"></div>
+                            <Typography type="body" className="text-on-surface-variant text-sm font-medium">
+                                {data.aircraftModal}
+                            </Typography>
+                        </div>
+                    </div>
+                </div>
+                {/* FLIGHT TIMELINE SECTION */}
+                <div className='flex flex-row items-center justify-between mx-4 mt-6 mb-4'>
+
+                    {/* Departure Block */}
+                    <div className='flex flex-col items-center min-w-[60px]'>
+                        <Typography type="body" className="text-3xl font-bold text-gray-900 leading-none mb-1">
+                            {(() => {
+                                if (!data.departureDateTime) return '';
+                                const d = new Date(data.departureDateTime);
+                                return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+                            })()}
+                        </Typography>
+                        <Typography type="body" className="text-on-surface-variant text-sm font-medium">
+                            {data.departureAirport.iataCode}
+                        </Typography>
+                    </div>
+
+                    {/* Timeline Graphic Block */}
+                    <div className='flex flex-col items-center flex-1 px-4'>
+                        {/* Duration */}
+                        <Typography type="body" className="text-on-surface-variant text-sm font-medium mb-1">
+                            {(() => {
+                                // Use backend value if it's not null/empty
+                                if (data.formatedDuration) return data.formatedDuration;
+
+                                // Otherwise, dynamically calculate it!
+                                if (!data.departureDateTime || !data.arrivalDateTime) return '';
+                                const diffMs = new Date(data.arrivalDateTime).getTime() - new Date(data.departureDateTime).getTime();
+
+                                if (diffMs <= 0) return ''; // Hides duration if arrival is before departure (data entry error)
+
+                                const hours = Math.floor(diffMs / (1000 * 60 * 60));
+                                const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+
+                                return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+                            })()}
+                        </Typography>
+
+                        {/* The Line */}
+                        <div className="flex flex-row items-center w-full">
+                            <div className="w-1.5 h-1.5 rounded-full border-[1.5px] border-outline-variant"></div>
+                            <div className="flex-1 h-px bg-outline-variant opacity-50"></div>
+                            <div className="text-outline-variant px-2 text-sm">✈</div>
+                            <div className="flex-1 h-px bg-outline-variant opacity-50"></div>
+                            <div className="w-1.5 h-1.5 rounded-full border-[1.5px] border-outline-variant"></div>
+                        </div>
+
+                        {/* Stops Badge */}
+                        <div className="mt-1.5 px-2 py-0.5 rounded-full bg-secondary/10">
+                            <Typography type="body" className="text-secondary text-xs font-semibold">
+                                Non-stop
+                            </Typography>
+                        </div>
+                    </div>
+
+                    {/* Arrival Block */}
+                    <div className='flex flex-col items-center min-w-[60px]'>
+                        <div className="flex flex-row items-start">
+                            <Typography type="body" className="text-3xl font-bold text-gray-900 leading-none mb-1">
+                                {(() => {
+                                    if (!data.arrivalDateTime) return '';
+                                    const d = new Date(data.arrivalDateTime);
+                                    return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+                                })()}
+                            </Typography>
+                            {/* Optional +1 day indicator if you calculate it! */}
+                            {/* <span className="text-primary text-xs font-bold ml-0.5 mt-[-2px]">+1</span> */}
+                        </div>
+                        <Typography type="body" className="text-on-surface-variant text-sm font-medium">
+                            {data.arrivalAirport.iataCode}
+                        </Typography>
+                    </div>
+                </div>
+            </div>
+            <div className="hidden md:block w-px self-stretch bg-outline-variant opacity-30 mx-2"></div>
+            
+            {/* Right Side Pricing Block */}
+            <div className='w-full md:w-[220px] flex flex-col justify-center items-center gap-1.5 md:min-w-[200px]'>
+                <Typography type="body" className="text-on-surface-variant text-xs font-semibold">
+                    One way per person
+                </Typography>
+                
+                <Typography type="h2" className="text-primary font-bold text-3xl mb-1">
+                    ₹{data.economyPrice}
+                </Typography>
+                
+                <Button className="text-base font-bold w-full max-w-[180px] bg-primary text-white rounded-md h-11">
+                    Book Now
+                </Button>
+                
+                <div className="flex items-center justify-center gap-1.5 mt-1 text-on-surface-variant">
+                    {/* Using a small briefcase icon or emoji for the baggage indicator */}
+                    <span className="text-xs opacity-70">💼</span>
+                    <Typography type="body" className="text-xs font-semibold">
+                        Included
+                    </Typography>
+                </div>
+            </div>
+        </Card>
+    )
+}
+
+export default FlightsDisplayCard
