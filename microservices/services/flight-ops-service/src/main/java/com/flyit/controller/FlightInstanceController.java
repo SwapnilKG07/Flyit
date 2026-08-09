@@ -61,6 +61,16 @@ public class FlightInstanceController {
         return ResponseEntity.ok(flightInstanceService.getByAirlineId(userId, departureAirportId, arrivalAirportId, flightId, onDate, pageable));
     }
 
+    @GetMapping("/search")
+    public ResponseEntity<Page<FlightInstanceResponse>> searchPublicFlights(
+            @RequestParam(name = "departureAirportId", required = false) Long departureAirportId,
+            @RequestParam(name = "arrivalAirportId", required = false) Long arrivalAirportId,
+            @RequestParam(name = "onDate", required = false) LocalDate onDate,
+            Pageable pageable
+    ) throws Exception {
+        return ResponseEntity.ok(flightInstanceService.searchPublicFlights(departureAirportId, arrivalAirportId, onDate, pageable));
+    }
+
     @PutMapping("/{id}/deduct-seats")
     public ResponseEntity<Void> deductSeats(@PathVariable("id") Long id, @RequestParam("count") int count) throws Exception {
         flightInstanceService.deductSeats(id, count);

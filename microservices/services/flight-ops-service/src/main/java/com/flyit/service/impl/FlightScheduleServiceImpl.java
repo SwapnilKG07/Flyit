@@ -25,6 +25,8 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
+import com.flyit.repository.FlightInstanceRepository;
+
 @Service
 @RequiredArgsConstructor
 public class FlightScheduleServiceImpl implements FlightScheduleService {
@@ -33,6 +35,7 @@ public class FlightScheduleServiceImpl implements FlightScheduleService {
     private final AirlineClient airlineClient;
     private final AirportClient airportClient;
     private final FlightInstanceService flightInstanceService;
+    private final FlightInstanceRepository flightInstanceRepository;
 
     @Override
     public FlightScheduleResponse createFlightSchedule(Long userId, FlightScheduleRequest flightScheduleRequest) throws Exception {
@@ -60,8 +63,14 @@ public class FlightScheduleServiceImpl implements FlightScheduleService {
                 flightInstanceRequest.setDepartureDateTime(
                         LocalDateTime.of(date,flightSchedule.getDepartureDateTime())
                 );
+                
+                LocalDate arrivalDate = date;
+                if (flightSchedule.getArrivalDateTime().isBefore(flightSchedule.getDepartureDateTime())) {
+                    arrivalDate = date.plusDays(1);
+                }
+
                 flightInstanceRequest.setArrivalDateTime(
-                        LocalDateTime.of(date,flightSchedule.getArrivalDateTime())
+                        LocalDateTime.of(arrivalDate,flightSchedule.getArrivalDateTime())
                 );
                 flightInstanceService.createFlightInstance(airlineId,flightInstanceRequest);
             }
@@ -92,8 +101,10 @@ public class FlightScheduleServiceImpl implements FlightScheduleService {
     }
 
     @Override
+    @jakarta.transaction.Transactional
     public void deleteFlightSchedule(Long id) throws Exception {
         FlightSchedule existing=flightScheduleRepository.findById(id).orElseThrow(()->new  Exception("Flight schedule not found with id"));
+        flightInstanceRepository.deleteByScheduleId(id);
         flightScheduleRepository.delete(existing);
     }
 

@@ -6,6 +6,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
+
 @RestController
 @RequestMapping("api/seats")
 @RequiredArgsConstructor
@@ -15,6 +17,10 @@ public class FlightSeatController {
     @PutMapping("/{id}/reserve")
     public ResponseEntity<FlightSeatResponse> reserveSeat( @PathVariable("id") Long id) throws Exception {
        return  ResponseEntity.ok(flightSeatService.reserveSeat(id));
+    }
 
+    @GetMapping("/flight/{flightInstanceId}/seat-map")
+    public ResponseEntity<List<FlightSeatResponse>> getSeatMap(@PathVariable("flightInstanceId") Long flightInstanceId) {
+        return ResponseEntity.ok(flightSeatService.getSeatMap(flightInstanceId));
     }
 }

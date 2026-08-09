@@ -31,4 +31,10 @@ public interface FlightInstanceService {
     void deleteFlightInstance(Long id) throws Exception;
 
     public void deductSeats(Long id, int count) throws Exception;
-    }
+
+    Page<FlightInstanceResponse> searchPublicFlights(
+            Long departureAirportId, 
+            Long arrivalAirportId, 
+            LocalDate onDate, 
+            Pageable pageable) throws Exception;
+}

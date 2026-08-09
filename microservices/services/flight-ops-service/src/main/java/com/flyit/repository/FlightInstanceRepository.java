@@ -27,5 +27,27 @@ public interface FlightInstanceRepository extends JpaRepository<FlightInstance,L
                                          @Param("dayStart") LocalDateTime dayStart,
                                          @Param("dayEnd")LocalDateTime dayEnd,
                                          Pageable pageable);
+
+    @Query("""
+    select fi from FlightInstance fi where
+        (:departureAirportId is null or fi.departureAirportId=:departureAirportId)
+        and (:arrivalAirportId is null or fi.arrivalAirportId=:arrivalAirportId)
+        and (:dayStart is null or fi.departureDateTime >=:dayStart)
+        and (:dayEnd is null or fi.arrivalDateTime <=:dayEnd)   
+    """)
+    Page<FlightInstance> searchPublicFlights(
+            @Param("departureAirportId") Long departureAirportId,
+            @Param("arrivalAirportId") Long arrivalAirportId,
+            @Param("dayStart") LocalDateTime dayStart,
+            @Param("dayEnd") LocalDateTime dayEnd,
+            Pageable pageable);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("UPDATE FlightInstance f SET f.availableSeats = f.availableSeats - :count WHERE f.id = :id AND f.availableSeats >= :count")
+    int decrementAvailableSeats(@Param("id") Long id, @Param("count") int count);
+
+    @org.springframework.data.jpa.repository.Modifying
+    @Query("DELETE FROM FlightInstance f WHERE f.scheduleId = :scheduleId")
+    void deleteByScheduleId(@Param("scheduleId") Long scheduleId);
 }
 

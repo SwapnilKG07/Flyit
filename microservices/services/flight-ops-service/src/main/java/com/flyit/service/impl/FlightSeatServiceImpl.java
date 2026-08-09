@@ -103,4 +103,23 @@ public class FlightSeatServiceImpl implements FlightSeatService {
                 .build();
 
     }
+
+    @Override
+    public List<FlightSeatResponse> getSeatMap(Long flightInstanceId) {
+        return flightSeatRepository.findByFlightInstanceId(flightInstanceId)
+                .stream()
+                .map(seat -> FlightSeatResponse.builder()
+                        .id(seat.getId())
+                        .flightInstanceId(seat.getFlightInstance().getId()) // Maps the parent ID
+                        .seatCode(seat.getSeatCode())
+                        .cabinClass(seat.getCabinClass())
+                        .priceMultiplier(seat.getPriceMultiplier()) // Crucial for frontend pricing
+                        .isAvailable(seat.getIsAvailable())
+                        .isExitRow(seat.getIsExitRow())
+                        .hasExtraLegroom(seat.getHasExtraLegroom())
+                        .isWindow(seat.getIsWindow())
+                        .isAisle(seat.getIsAisle())
+                        .build())
+                .toList();
+    }
 }

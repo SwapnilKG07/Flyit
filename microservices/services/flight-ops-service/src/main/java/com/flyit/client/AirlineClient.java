@@ -14,6 +14,9 @@ public interface AirlineClient {
     @GetMapping("/api/airline/admin")
     AirlineResponse getAirlineByOwner(@RequestHeader("X-User-Id") Long userId);
 
+    @GetMapping("/api/airline/{id}")
+    AirlineResponse getAirlineById(@PathVariable("id") Long id);
+
     @GetMapping("/api/aircrafts/{id}")
     AircraftResponse getAircraftById(@PathVariable("id") Long id);
 

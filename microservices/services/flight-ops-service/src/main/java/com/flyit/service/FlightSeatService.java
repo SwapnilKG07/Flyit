@@ -2,9 +2,10 @@ package com.flyit.service;
 
 import com.flyit.model.FlightInstance;
 import com.flyit.payload.response.FlightSeatResponse;
-import com.flyit.payload.response.SeatMapResponse;
+import java.util.List;
 
 public interface FlightSeatService {
     public void generateSeatsForFlight(FlightInstance flightInstance, Long aircraftId, Long userId);
     public FlightSeatResponse reserveSeat(Long seatId) throws Exception;
+    public List<FlightSeatResponse> getSeatMap(Long flightInstanceId);
 }

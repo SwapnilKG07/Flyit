@@ -130,6 +130,26 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
     }
 
     @Override
+    public Page<FlightInstanceResponse> searchPublicFlights(Long departureAirportId, Long arrivalAirportId, LocalDate onDate, Pageable pageable) throws Exception {
+        LocalDateTime dayStart = (onDate != null) ? onDate.atStartOfDay() : null;
+        LocalDateTime dayEnd = (onDate != null) ? onDate.atTime(23, 59, 59) : null;
+        
+        return flightInstanceRepository.searchPublicFlights(
+                departureAirportId, arrivalAirportId, dayStart, dayEnd, pageable
+        ).map(fi -> {
+            try {
+                AircraftResponse aircraft = airlineClient.getAircraftById(fi.getFlight().getAircraftId());
+                AirlineResponse airline = airlineClient.getAirlineById(fi.getAirlineId());
+                AirportResponse departureAirport = airportClient.getAirportById(fi.getDepartureAirportId());
+                AirportResponse arrivalAirport = airportClient.getAirportById(fi.getArrivalAirportId());
+                return FlightInstanceMapper.toResponse(fi, aircraft, airline, departureAirport, arrivalAirport);
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        });
+    }
+
+    @Override
     public FlightInstanceResponse updateFlightInstance(Long userId,Long id, FlightInstanceRequest request) throws Exception {
         AirlineResponse airline = airlineClient.getAirlineByOwner(userId);
         if(airline==null){
@@ -169,15 +189,9 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
     @Override
     @Transactional
     public void deductSeats(Long id, int count) throws Exception {
-        FlightInstance flightInstance = flightInstanceRepository.findById(id).orElseThrow(
-                () -> new Exception("Flight instance not found with id " + id)
-        );
-
-        if (flightInstance.getAvailableSeats() < count) {
-            throw new Exception("Not enough available seats!");
+        int updatedRows = flightInstanceRepository.decrementAvailableSeats(id, count);
+        if (updatedRows == 0) {
+            throw new Exception("Not enough available seats or flight instance not found!");
         }
-
-        flightInstance.setAvailableSeats(flightInstance.getAvailableSeats() - count);
-        flightInstanceRepository.save(flightInstance);
     }
 }
