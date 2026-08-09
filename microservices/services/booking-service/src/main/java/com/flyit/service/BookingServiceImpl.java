@@ -3,14 +3,18 @@ package com.flyit.service;
 import com.flyit.client.FlightOpsClient;
 import com.flyit.client.PricingClient;
 import com.flyit.model.Booking;
+import com.flyit.model.OutboxEvent;
 import com.flyit.model.Passenger;
 import com.flyit.payload.dto.PricingQuote;
+import com.flyit.payload.event.BookingConfirmedEvent;
 import com.flyit.payload.request.BookingRequest;
 import com.flyit.payload.response.FlightInstanceResponse;
 import com.flyit.repository.BookingRepository;
+import com.flyit.repository.OutboxEventRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
+import tools.jackson.databind.ObjectMapper;
 
 import java.util.List;
 import java.util.UUID;
@@ -22,6 +26,9 @@ public class BookingServiceImpl {
     private final FlightOpsClient flightOpsClient;
     private final PricingDelegate pricingDelegate;
     private final RedisLockService redisLockService;
+
+    private final OutboxEventRepository outboxEventRepository;
+    private final ObjectMapper objectMapper; // Used to convert Java objects to JSON strings
 
     public void holdSeat(Long flightInstanceId, Long seatId, String userId) throws Exception {
         boolean acquired = redisLockService.acquireTemporaryHold(flightInstanceId, seatId, userId);
@@ -36,9 +43,10 @@ public class BookingServiceImpl {
         
         // 1. Validate Seats Available overall (sanity check)
         FlightInstanceResponse flightInstanceResponse = flightOpsClient.getFlightInstanceById(request.getFlightInstanceId(), 1L);
-        if (flightInstanceResponse.getAvailableSeats() < passengerCount) {
-            throw new Exception("Not enough available seats on this flight!");
-        }
+        // LEGACY CHECK REMOVED: We now rely purely on individual FlightSeat optimistic locking
+        // if (flightInstanceResponse.getAvailableSeats() < passengerCount) {
+        //     throw new Exception("Not enough available seats on this flight!");
+        // }
 
         // 2. Fetch Pricing
         PricingQuote quote = pricingDelegate.fetchPrice(request.getFlightInstanceId(), request.getSeatClass(), flightInstanceResponse);
@@ -85,7 +93,8 @@ public class BookingServiceImpl {
         booking.setPassengers(passengers);
 
         // Deduct the general capacity (this might be redundant now that individual seats are locked, but keeps the dashboard fast)
-        flightOpsClient.deductSeats(request.getFlightInstanceId(), passengerCount);
+        // LEGACY CHECK REMOVED: The flight-ops-service deductSeats API fails if the global capacity hits 0. We no longer use global capacity.
+        // flightOpsClient.deductSeats(request.getFlightInstanceId(), passengerCount);
 
         // 7. Save to Database
         Booking savedBooking = bookingRepository.save(booking);
@@ -94,6 +103,28 @@ public class BookingServiceImpl {
         request.getPassengers().forEach(p -> {
             redisLockService.releaseTemporaryHold(request.getFlightInstanceId(), p.getSeatId());
         });
+        // 9. TRANSACTIONAL OUTBOX: Save the Event to MySQL
+        // For learning purposes, let's hardcode the user's preference to EMAIL
+
+        BookingConfirmedEvent event = BookingConfirmedEvent.builder()
+                .bookingReference(savedBooking.getBookingReference())
+                .userId(userId)
+                .totalPrice(totalPrice)
+                .notificationPreference(com.flyit.enums.NotificationType.EMAIL)
+                .build();
+
+        // Convert the object to a JSON String
+        String payloadJson = objectMapper.writeValueAsString(event);
+
+        OutboxEvent outboxEvent = OutboxEvent.builder()
+                .aggregateType("booking-events") // This is the Kafka Topic name!
+                .aggregateId(savedBooking.getBookingReference())
+                .payload(payloadJson)
+                .createdAt(java.time.LocalDateTime.now())
+                .processed(false)
+                .build();
+
+        outboxEventRepository.save(outboxEvent);
 
         return savedBooking;
     }

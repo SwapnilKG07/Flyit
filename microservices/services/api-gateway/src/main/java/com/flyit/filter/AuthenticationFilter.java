@@ -29,6 +29,11 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
     public GatewayFilter apply(@NonNull Config config) {
         return ((exchange, chain) -> {
             if (validator.isSecured.test(exchange.getRequest())) {
+                
+                // Allow CORS preflight requests to pass through without authentication
+                if (exchange.getRequest().getMethod().name().equals("OPTIONS")) {
+                    return chain.filter(exchange);
+                }
 
                 String authHeader = exchange.getRequest().getHeaders().getFirst(HttpHeaders.AUTHORIZATION);
 
