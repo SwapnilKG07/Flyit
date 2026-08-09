@@ -21,17 +21,17 @@ public class PricingServiceImpl {
         if (flight == null) {
             throw new Exception("Flight Instance not found");
         }
-        // Step B: Determine Base Price
+        // Step B: Determine Base Price directly from the actual Flight Route
         double basePrice = 0.0;
         switch (seatClass.toUpperCase()) {
             case "ECONOMY":
-                basePrice = 100.0;
+                basePrice = flight.getEconomyPrice();
                 break;
             case "BUSINESS":
-                basePrice = 250.0;
+                basePrice = flight.getBusinessPrice();
                 break;
             case "FIRST":
-                basePrice = 500.0;
+                basePrice = flight.getFirstClassPrice();
                 break;
             default:
                 throw new Exception("Invalid Seat Class");
@@ -63,6 +63,14 @@ public class PricingServiceImpl {
                 .finalPrice(finalPrice)
                 .appliedMultiplierMessage(message.toString().trim())
                 .build();
+    }
+
+    public java.util.Map<String, PricingQuote> getAllQuotes(Long flightInstanceId) throws Exception {
+        java.util.Map<String, PricingQuote> quotes = new java.util.HashMap<>();
+        quotes.put("ECONOMY", getQuote(flightInstanceId, "ECONOMY"));
+        quotes.put("BUSINESS", getQuote(flightInstanceId, "BUSINESS"));
+        quotes.put("FIRST", getQuote(flightInstanceId, "FIRST"));
+        return quotes;
     }
 
 }

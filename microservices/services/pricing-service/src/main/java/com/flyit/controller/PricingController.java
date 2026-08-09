@@ -21,4 +21,10 @@ public class PricingController {
             @RequestParam(name = "seatClass") String seatClass) throws Exception {
        return ResponseEntity.ok(pricingService.getQuote(flightInstanceId,seatClass));
     }
+
+    @GetMapping("/quotes")
+    public ResponseEntity<java.util.Map<String, PricingQuote>> getAllQuotes(
+            @RequestParam(name = "flightInstanceId") Long flightInstanceId) throws Exception {
+       return ResponseEntity.ok(pricingService.getAllQuotes(flightInstanceId));
+    }
 }
