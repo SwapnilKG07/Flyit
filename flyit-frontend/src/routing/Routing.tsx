@@ -3,12 +3,32 @@ import { Route, Routes } from 'react-router-dom'
 import Home from '../pages/Home'
 import { ROUTES } from './constants'
 import SearchFlights from '../pages/SearchFlights'
+import { RoleRoute } from '../components/auth/RoleRoute'
+import Login from '../pages/auth/Login'
+import OwnerDashboard from '../pages/admin/OwnerDashboard'
+import Signup from '../pages/auth/Signup'
 
-const Routing:React.FC = () => {
+const Routing: React.FC = () => {
   return (
     <Routes>
-        <Route index element={<Home/>}></Route>
-        <Route path={ROUTES.SEARCH_FLIGHTS} element={<SearchFlights/>}/>
+      <Route index element={<Home />}></Route>
+      <Route path={ROUTES.SEARCH_FLIGHTS} element={<SearchFlights />} />
+
+      <Route path={ROUTES.LOGIN} element={<Login />} />
+      <Route path={ROUTES.SIGNUP} element={<Signup />} />
+
+      {/* 
+        SDE-2 React Concept: Nested Route Guards
+        Instead of wrapping every single private page in a <RoleRoute>, we wrap 
+        a generic <Route> block. The RoleRoute component will run its checks. 
+        If it passes, it renders its <Outlet />, which tells React Router to 
+        proceed and render the child routes inside of it! 
+      */}
+      <Route element={<RoleRoute allowedRole='ROLE_AIRLINE_OWNER' />}>
+        {/* All routes inside this block are protected and require the OWNER role! */}
+        <Route path={ROUTES.OWNER_DASHBOARD} element={<OwnerDashboard />} />
+        {/* You can add more admin routes here later (e.g., /admin/flights) */}
+      </Route>
     </Routes>
   )
 }

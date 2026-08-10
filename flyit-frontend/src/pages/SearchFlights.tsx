@@ -11,7 +11,7 @@ const SearchFlights: React.FC = () => {
   const [params] = useSearchParams();
   const departureAirportId = Number.parseInt(params.get("origin") ?? "1")
   const arrivalAirportId = Number.parseInt(params.get("destination") ?? "2");
-  const date = params.get("date") ?? new Date().toDateString();
+  const date = params.get("date") ?? new Date().toISOString().split('T')[0];
   const [searchFlightFilters] = useState<SearchFlightsParams>({
     date,
     arrivalAirportId,

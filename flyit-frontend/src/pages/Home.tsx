@@ -25,8 +25,8 @@ const Home: React.FC = () => {
   const onSearch = async () => {
     const params = new URLSearchParams({
       origin: searchFields.departureAirportId?.toString() ?? "1",
-      destination: searchFields.arrivalAirportId?.toString() ?? "1",
-      date: searchFields.date ?? new Date().toDateString()
+      destination: searchFields.arrivalAirportId?.toString() ?? "2",
+      date: searchFields.date ?? new Date().toISOString().split('T')[0]
     });
 
     navigate({

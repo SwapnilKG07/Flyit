@@ -6,7 +6,7 @@ function App() {
 
   return (
     <BrowserRouter>
-    <Routing></Routing>
+      <Routing></Routing>
     </BrowserRouter>
   )
 }

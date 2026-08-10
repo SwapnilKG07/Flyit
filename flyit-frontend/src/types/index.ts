@@ -81,3 +81,35 @@ export interface FlightInstanceResponse {
 
     isActive: boolean;
 }
+
+
+// Auth related types begin
+export type UserRole = 'ROLE_AIRLINE_OWNER' | 'ROLE_SYSTEM_ADMIN' | 'ROLE_USER';
+
+export interface User {
+    email: string;
+    fullName: string;
+    id: number;
+    lastLogin: string;
+    phone: string;
+    role: UserRole
+}
+
+export interface AuthResponse {
+    error?: string;
+    jwt: string;
+    message: string;
+    title: string;
+    user: User;
+}
+
+
+export interface RegisterUserInfo {
+    email: string;
+    password: string;
+    fullName: string;
+    phone: string;
+    role: UserRole;
+}
+
+// Auth related types end
