@@ -1,12 +1,10 @@
-import { Avatar, Button, Card, Typography } from '@heroui/react';
-import React, { use } from 'react'
-import { useAuth } from '../../../context/AuthContext';
-import { Rectangles4 } from '@gravity-ui/icons';
-import { ROUTES } from '../../../routing/constants';
-import { Book } from '@gravity-ui/icons';
+import { Book, Calendar, LayoutSideContentLeft, Rectangles4 } from '@gravity-ui/icons';
+import { Avatar, Button, Typography } from '@heroui/react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Calendar } from '@gravity-ui/icons';
-import { LayoutSideContentLeft } from '@gravity-ui/icons';
+import { useAuth } from '../../../context/AuthContext';
+import { ROUTES } from '../../../routing/constants';
+
 interface OptionType {
      label: string;
      icon: React.ReactNode;
@@ -63,8 +61,8 @@ const LeftMenuPane = () => {
                          size='lg'
                          onPress={() => navigate(item.link)}
                          variant={isActive ? 'primary' : "ghost"}
-                         className={`rounded-md w-full my-1 justify-start gap-4 font-bold ${isActive ? "text-on-primary" : "text-tertiary"
-                              }`}
+                         className={`rounded-md w-full my-1 justify-start gap-4 ${isActive ? "text-on-primary" : "text-tertiary"
+                              } ${isActive ? "bg-primary" : null}`}
                     >
                          {item.icon} {item.label}
                     </Button>
@@ -73,7 +71,7 @@ const LeftMenuPane = () => {
                <Button variant='ghost' size='lg' className=' rounded-sm w-full justify-start mt-auto gap3'>
                     <Avatar size='sm' className='bg-primary'><Typography type='h6' className='text-on-primary font-bold'>{user?.user.fullName.charAt(0)}</Typography></Avatar>
                     <div>
-                         <Typography type='body' className='font-bold text-tertiary'>{user?.user.fullName}</Typography>
+                         <Typography type='body'>{user?.user.fullName}</Typography>
 
                     </div>
                </Button>

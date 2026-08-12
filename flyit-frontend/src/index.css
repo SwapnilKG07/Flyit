@@ -1,21 +1,55 @@
-@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
-@import "@heroui/styles"; 
+@import "@heroui/styles";
 
-body {
-  font-family: 'Lato', sans-serif;
-  /* Soft bluish background for light mode from DESIGN.md */
-  background-color: var(--color-background);
-  /* Smooth transition if you implement dark mode later */
-  transition: background-color 0.3s ease;
+@layer base {
+  body {
+    font-family: var(--font-sans);
+    font-weight: 400;
+    /* Body: 400-500 */
+    background-color: var(--color-background);
+    transition: background-color 0.3s ease;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-weight: 600;
+    /* Headings: 600-700 */
+  }
+
+  label {
+    font-weight: 500;
+    /* Labels: 500 */
+  }
+
+  button {
+    font-weight: 500;
+    /* Buttons: 500-600 */
+  }
+
+  table {
+    font-weight: 400;
+    /* Tables: 400-500 */
+  }
+
+  th {
+    font-weight: 500;
+  }
 }
 
 /* Optional: Support for dark mode so the background isn't blindingly bright */
 .dark body {
-  background-color: #0f172a; 
+  background-color: #0f172a;
 }
 
 @theme {
+  /* Font Family Override */
+  --font-sans: 'Inter', sans-serif;
+
   /* Brand Colors from DESIGN.md */
   --color-primary: #00236f;
   --color-on-primary: #ffffff;
@@ -29,7 +63,7 @@ body {
   --color-outline-variant: #c5c5d3;
   --color-on-surface-variant: #444651;
   --color-error: #ba1a1a;
-  
+
   /* Spacing */
   --spacing-stack-sm: 8px;
   --spacing-margin-desktop: 64px;

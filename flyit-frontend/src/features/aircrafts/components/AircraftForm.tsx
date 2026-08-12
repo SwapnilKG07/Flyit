@@ -128,11 +128,11 @@ const AircraftForm: React.FC<AircraftFormProps> = ({ initialData, aircraftId, on
                   className="w-full mt-1 rounded-md"
                   variant="secondary"
                 >
-                  <Label className="text-xs font-medium text-tertiary uppercase tracking-wider mb-1">Status</Label>
-                  <Select.Trigger>
+                  <Label>Status</Label>
+                  <Select.Trigger className='rounded-md'>
                     <Select.Value />
                   </Select.Trigger>
-                  <Select.Popover>
+                  <Select.Popover className='rounded-md'>
                     <ListBox>
                       <ListBoxItem className='rounded-md' id="ACTIVE">Active</ListBoxItem>
                       <ListBoxItem className='rounded-md' id="MAINTENANCE">Maintenance</ListBoxItem>
@@ -146,20 +146,6 @@ const AircraftForm: React.FC<AircraftFormProps> = ({ initialData, aircraftId, on
             )}
           />
 
-          <Controller
-            name="isAvailable"
-            control={control}
-            render={({ field }) => (
-              <div className="flex items-center gap-3 mt-5">
-                <Switch
-                  className='rounded-md'
-                  isSelected={field.value}
-                  onChange={field.onChange}
-                />
-                <span className="text-sm font-medium">Available for Booking</span>
-              </div>
-            )}
-          />
         </div>
         <div className="mt-4">
           <Controller
@@ -169,24 +155,23 @@ const AircraftForm: React.FC<AircraftFormProps> = ({ initialData, aircraftId, on
               <div className="flex flex-col gap-1 w-full">
                 <Select
                   selectedKey={field.value ? field.value.toString() : undefined}
-                  onSelectionChange={(keys) => {
-                    const selected = Array.from(keys)[0];
-                    field.onChange(selected ? Number(selected) : undefined);
+                  onSelectionChange={(key) => {
+                    field.onChange(key ? Number(key) : undefined);
                   }}
                   isInvalid={!!errors.currentAirportId}
                   className="w-full rounded-md"
                   variant="secondary"
                 >
-                  <Label className="text-xs font-medium text-tertiary uppercase tracking-wider mb-1">Current Location (Airport)</Label>
-                  <Select.Trigger>
-                    <Select.Value placeholder="Select an airport" />
+                  <Label>Current Location (Airport)</Label>
+                  <Select.Trigger className='rounded-md'>
+                    <Select.Value />
                   </Select.Trigger>
-                  <Select.Popover>
-                    <ListBox items={airports ?? []}>
+                  <Select.Popover className='rounded-md'>
+                    <ListBox items={airports ?? []} className="rounded-md">
                       {(airport) => (
-                        <ListBoxItem 
-                          key={airport.id.toString()} 
-                          id={airport.id.toString()} 
+                        <ListBoxItem
+                          key={airport.id.toString()}
+                          id={airport.id.toString()}
                           textValue={`${airport.name} (${airport.iataCode})`}
                         >
                           {airport.name} ({airport.iataCode})
@@ -200,6 +185,20 @@ const AircraftForm: React.FC<AircraftFormProps> = ({ initialData, aircraftId, on
             )}
           />
         </div>
+        <Controller
+          name="isAvailable"
+          control={control}
+          render={({ field }) => (
+            <Switch className='mt-5' isSelected={field.value} onChange={field.onChange}>
+              <Switch.Content>
+                <Switch.Control>
+                  <Switch.Thumb />
+                </Switch.Control>
+                Available for Booking
+              </Switch.Content>
+            </Switch>
+          )}
+        />
       </section>
 
       <Separator className="my-2" />
