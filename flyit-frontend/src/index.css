@@ -1,9 +1,9 @@
-@import url('https://fonts.googleapis.com/css?family=Josefin+Sans');
+@import url('https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,100;0,300;0,400;0,700;0,900;1,100;1,300;1,400;1,700;1,900&display=swap');
 @import "tailwindcss";
 @import "@heroui/styles"; 
 
 body {
-  font-family: 'Roboto';
+  font-family: 'Lato', sans-serif;
   /* Soft bluish background for light mode from DESIGN.md */
   background-color: var(--color-background);
   /* Smooth transition if you implement dark mode later */

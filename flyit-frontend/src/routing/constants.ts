@@ -1,7 +1,11 @@
 export const ROUTES = {
-    HOME:"/",
-    SEARCH_FLIGHTS:"/search-flights",
+    HOME: "/",
+    SEARCH_FLIGHTS: "/search-flights",
     LOGIN: "/login",
     SIGNUP: "/signup",
-    OWNER_DASHBOARD: "/admin/dashboard"
+
+    OWNER_DASHBOARD: "/admin/dashboard",
+    AIRCRAFT_MANAGEMENT: "/admin/aircrafts",
+    AIRLINE_DETAILS: "/admin/airline-details",
+    AIRLINE_OPERATIONS: "/admin/airline-operations"
 }

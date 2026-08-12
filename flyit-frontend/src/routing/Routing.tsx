@@ -7,6 +7,10 @@ import { RoleRoute } from '../components/auth/RoleRoute'
 import Login from '../pages/auth/Login'
 import OwnerDashboard from '../pages/admin/OwnerDashboard'
 import Signup from '../pages/auth/Signup'
+import AdminLayout from '../components/layout/AdminLayout'
+import MyAirlineDetail from '../pages/admin/MyAirlineDetail'
+import Aircrafts from '../pages/admin/Aircrafts'
+import AirlineOperations from '../pages/admin/AirlineOperations'
 
 const Routing: React.FC = () => {
   return (
@@ -26,10 +30,17 @@ const Routing: React.FC = () => {
       */}
       <Route element={<RoleRoute allowedRole='ROLE_AIRLINE_OWNER' />}>
         {/* All routes inside this block are protected and require the OWNER role! */}
-        <Route path={ROUTES.OWNER_DASHBOARD} element={<OwnerDashboard />} />
+        <Route element={<AdminLayout />}>
+          {/* The sub-pages that render inside the Outlet */}
+          <Route path={ROUTES.OWNER_DASHBOARD} element={<OwnerDashboard />} />
+
+          <Route path={ROUTES.AIRCRAFT_MANAGEMENT} element={<Aircrafts />} />
+          <Route path={ROUTES.AIRLINE_DETAILS} element={<MyAirlineDetail />} />
+          <Route path={ROUTES.AIRLINE_OPERATIONS} element={<AirlineOperations />} />
+        </Route>
         {/* You can add more admin routes here later (e.g., /admin/flights) */}
       </Route>
-    </Routes>
+    </Routes >
   )
 }
 

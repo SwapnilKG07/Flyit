@@ -113,3 +113,61 @@ export interface RegisterUserInfo {
 }
 
 // Auth related types end
+
+export type AircraftStatus = 'ACTIVE' | 'INACTIVE' | 'RETIRED' | 'MAINTENANCE';
+
+export interface AircraftResponse {
+    id: number;
+    code: string;
+    manufacturer: string;
+    seatingCapacity: number;
+    economySeats: number;
+    premiumEconomySeats: number;
+    businessSeats: number;
+    firstClassSeats: number;
+    rangeKm: number;
+    cruisingSpeedKmh: number;
+    maxAltitudeFt: number;
+    yearOfManufacture: number;
+    registrationData: string; // LocalDate
+    nextMaintenanceDate: string; // LocalDate
+    status: AircraftStatus;
+    isAvailable: boolean;
+    model: string;
+
+    airlineId: number;
+    airlineName: string;
+    airlineIataCode: string;
+
+    currentAirportId: number;
+    currentAirportCity: string;
+    currentAirportCode: string;
+    currentAirportName: string;
+
+    totalSeats: number;
+    requireMaintenance: boolean;
+    isOperational: boolean;
+
+    createdAt: string; // Instant
+    updatedAt: string; // LocalDateTime
+}
+
+export interface AircraftRequest {
+    code: string;
+    model: string;
+    manufacturer: string;
+    seatingCapacity: number;
+    economySeats?: number;
+    premiumEconomySeats?: number;
+    businessSeats?: number;
+    firstClassSeats?: number;
+    rangeKm?: number;
+    cruisingSpeedKmh?: number;
+    maxAltitudeFt?: number;
+    yearOfManufacture?: number;
+    registrationDate?: string; // LocalDate (YYYY-MM-DD)
+    nextMaintenanceDate?: string; // LocalDate (YYYY-MM-DD)
+    status: AircraftStatus;
+    isAvailable: boolean;
+    currentAirportId?: number;
+}
