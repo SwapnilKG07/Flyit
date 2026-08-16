@@ -33,6 +33,8 @@ public class FlightInstance {
     @Column(nullable = false)
     private Long arrivalAirportId;
 
+    private Long aircraftId; // (Can be nullable initially, assigned later)
+
     @Column(nullable = false)
     private Long scheduleId;
 

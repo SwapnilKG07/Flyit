@@ -49,17 +49,31 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
             throw new Exception("Arrival airport not found with given arrival airport id");
         }
 
-        AircraftResponse aircraft= airlineClient.getAircraftById(flight.getAircraftId());
-        if(aircraft==null){
-            throw new Exception("Aircraft not found with associated flight");
+        FlightInstance flightInstance = FlightInstanceMapper.toEntity(flightInstanceRequest, flight);
+        
+        AircraftResponse aircraft = null;
+        if (flightInstanceRequest.getAircraftId() != null) {
+            aircraft = airlineClient.getAircraftById(flightInstanceRequest.getAircraftId());
+            if (aircraft != null && !aircraft.getAirlineId().equals(airline.getId())) {
+                throw new Exception("Unauthorized: Aircraft does not belong to your airline.");
+            }
         }
 
-        FlightInstance flightInstance = FlightInstanceMapper.toEntity(flightInstanceRequest, flight);
-        flightInstance.setTotalSeats((aircraft.getTotalSeats()));
-        flightInstance.setAvailableSeats(aircraft.getTotalSeats());
+        if (aircraft != null) {
+            flightInstance.setTotalSeats(aircraft.getTotalSeats());
+            flightInstance.setAvailableSeats(aircraft.getTotalSeats());
+        } else {
+            // No aircraft assigned yet (batch generation from schedule)
+            flightInstance.setTotalSeats(0);
+            flightInstance.setAvailableSeats(0);
+        }
 
         FlightInstance saved = flightInstanceRepository.save(flightInstance);
-        flightSeatService.generateSeatsForFlight(saved, aircraft.getId(), userId);
+        
+        if (aircraft != null) {
+            flightSeatService.generateSeatsForFlight(saved, aircraft.getId(), userId);
+        }
+        
         return FlightInstanceMapper.toResponse(saved,aircraft,airline,departureAirport,arrivalAirport);
     }
 
@@ -74,9 +88,9 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
                 () -> new Exception("Flight instance not found wth id " + id)
         );
 
-        AircraftResponse aircraft= airlineClient.getAircraftById(flightInstance.getFlight().getAircraftId());
-        if(aircraft==null){
-            throw new Exception("Aircraft not found with associated flight");
+        AircraftResponse aircraft = null;
+        if (flightInstance.getAircraftId() != null) {
+            aircraft = airlineClient.getAircraftById(flightInstance.getAircraftId());
         }
 
         AirportResponse departureAirport=airportClient.getAirportById(flightInstance.getDepartureAirportId());
@@ -109,10 +123,11 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
                 airlineId, departureAirportId, arrivalAirportId, flightId, start, end, pageable
         ).map(fi->{
           try{
-              AircraftResponse aircraft= airlineClient.getAircraftById(fi.getFlight().getAircraftId());
-              if(aircraft==null){
-                  throw new Exception("Aircraft not found with associated flight");
+              AircraftResponse aircraft = null;
+              if (fi.getAircraftId() != null) {
+                  aircraft = airlineClient.getAircraftById(fi.getAircraftId());
               }
+
               AirportResponse departureAirport=airportClient.getAirportById(fi.getDepartureAirportId());
               if(departureAirport==null){
                   throw new Exception("Departure airport not found with given departure airport id");
@@ -138,7 +153,10 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
                 departureAirportId, arrivalAirportId, dayStart, dayEnd, pageable
         ).map(fi -> {
             try {
-                AircraftResponse aircraft = airlineClient.getAircraftById(fi.getFlight().getAircraftId());
+                AircraftResponse aircraft = null;
+                if (fi.getAircraftId() != null) {
+                    aircraft = airlineClient.getAircraftById(fi.getAircraftId());
+                }
                 AirlineResponse airline = airlineClient.getAirlineById(fi.getAirlineId());
                 AirportResponse departureAirport = airportClient.getAirportById(fi.getDepartureAirportId());
                 AirportResponse arrivalAirport = airportClient.getAirportById(fi.getArrivalAirportId());
@@ -161,9 +179,12 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
 
         FlightInstanceMapper.updateEntity(request,existing);
         FlightInstance update=flightInstanceRepository.save(existing);
-        AircraftResponse aircraft= airlineClient.getAircraftById(update.getFlight().getAircraftId());
-        if(aircraft==null){
-            throw new Exception("Aircraft not found with associated flight");
+        AircraftResponse aircraft = null;
+        if (update.getAircraftId() != null) {
+            aircraft = airlineClient.getAircraftById(update.getAircraftId());
+            if (aircraft != null && !aircraft.getAirlineId().equals(airline.getId())) {
+                throw new Exception("Unauthorized: Aircraft does not belong to your airline.");
+            }
         }
 
         AirportResponse departureAirport=airportClient.getAirportById(update.getDepartureAirportId());
@@ -176,6 +197,46 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
             throw new Exception("Arrival airport not found with given arrival airport id");
         }
         return FlightInstanceMapper.toResponse(update,aircraft,airline,departureAirport,arrivalAirport);
+    }
+
+    @Override
+    @Transactional
+    public FlightInstanceResponse assignAircraft(Long userId, Long instanceId, Long aircraftId) throws Exception {
+        AirlineResponse airline = airlineClient.getAirlineByOwner(userId);
+        if(airline==null){
+            throw new Exception("Airline not found with given user id");
+        }
+
+        FlightInstance instance = flightInstanceRepository.findById(instanceId).orElseThrow(() -> new Exception("Instance not found"));
+        
+        // --- EQUIPMENT SWAP LOCKING LOGIC ---
+        if (instance.getAircraftId() != null) {
+            // It already has a plane. Check if anyone has booked.
+            if (!instance.getTotalSeats().equals(instance.getAvailableSeats())) {
+                throw new Exception("Cannot swap aircraft. Passengers are already booked on this flight.");
+            }
+            // If nobody booked yet, delete the old seat map so we can generate the new one
+            flightSeatService.deleteSeatsByFlightInstance(instanceId);
+        }
+
+        // 1. Fetch physical plane
+        AircraftResponse aircraft = airlineClient.getAircraftById(aircraftId);
+        if(aircraft == null) throw new Exception("Aircraft not found");
+        
+        if (!aircraft.getAirlineId().equals(airline.getId())) {
+            throw new Exception("Unauthorized: Aircraft does not belong to your airline.");
+        }
+        
+        // 2. Assign tail and capacity
+        instance.setAircraftId(aircraftId);
+        instance.setTotalSeats(aircraft.getTotalSeats());
+        instance.setAvailableSeats(aircraft.getTotalSeats());
+        FlightInstance updated = flightInstanceRepository.save(instance);
+
+        // 3. Generate the physical seat map for booking
+        flightSeatService.generateSeatsForFlight(updated, aircraft.getId(), userId);
+
+        return getFlightInstanceById(instanceId, userId);
     }
 
     @Override

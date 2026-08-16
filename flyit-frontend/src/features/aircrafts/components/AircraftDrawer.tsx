@@ -40,11 +40,14 @@ const AircraftDrawer: React.FC<AircraftDrawerProps> = ({
                               </Drawer.Header>
 
                               <Drawer.Body className="flex-1 overflow-y-auto">
-                                   <AircraftForm
-                                        initialData={aircraftData}
-                                        aircraftId={aircraftId}
-                                        onSubmit={onClose}
-                                   />
+                                   {isOpen && (
+                                        <AircraftForm
+                                             key={aircraftId ? `edit-${aircraftId}` : 'new'}
+                                             initialData={aircraftData}
+                                             aircraftId={aircraftId}
+                                             onSubmit={onClose}
+                                        />
+                                   )}
                               </Drawer.Body>
 
                               <Drawer.Footer className="flex justify-end gap-2">

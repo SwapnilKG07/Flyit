@@ -61,16 +61,16 @@ public class FlightScheduleServiceImpl implements FlightScheduleService {
         for(LocalDate date=startDate; !date.isAfter(endDate);date=date.plusDays(1)){
             if(operatingDays.contains(date.getDayOfWeek())){
                 flightInstanceRequest.setDepartureDateTime(
-                        LocalDateTime.of(date,flightSchedule.getDepartureDateTime())
+                        LocalDateTime.of(date,flightSchedule.getDepartureTime())
                 );
                 
                 LocalDate arrivalDate = date;
-                if (flightSchedule.getArrivalDateTime().isBefore(flightSchedule.getDepartureDateTime())) {
+                if (flightSchedule.getArrivalTime().isBefore(flightSchedule.getDepartureTime())) {
                     arrivalDate = date.plusDays(1);
                 }
 
                 flightInstanceRequest.setArrivalDateTime(
-                        LocalDateTime.of(arrivalDate,flightSchedule.getArrivalDateTime())
+                        LocalDateTime.of(arrivalDate,flightSchedule.getArrivalTime())
                 );
                 flightInstanceService.createFlightInstance(airlineId,flightInstanceRequest);
             }

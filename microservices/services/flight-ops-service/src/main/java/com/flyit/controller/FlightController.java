@@ -1,6 +1,5 @@
 package com.flyit.controller;
 
-import com.flyit.enums.FlightStatus;
 import com.flyit.payload.request.FlightRequest;
 import com.flyit.payload.response.ApiResponse;
 import com.flyit.payload.response.FlightResponse;
@@ -60,12 +59,4 @@ public class FlightController {
         return ResponseEntity.ok(new ApiResponse("Flight deleted successfully"));
     }
 
-    @PutMapping("/{id}/status")
-    public ResponseEntity<FlightResponse>updateStatus(
-            @PathVariable("id") Long id,
-            @RequestHeader("X-User-Id") Long userId,
-            @RequestBody FlightStatus status
-    ) throws Exception {
-        return ResponseEntity.ok(flightService.changeStatus(userId,id,status));
-    }
 }

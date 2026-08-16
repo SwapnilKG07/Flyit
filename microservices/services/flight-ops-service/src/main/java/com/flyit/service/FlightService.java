@@ -20,5 +20,4 @@ public interface FlightService {
 
     void deleteFlight(Long userId, Long id) throws Exception;
 
-    FlightResponse changeStatus(Long userId,Long id, FlightStatus status) throws Exception;
 }

@@ -4,6 +4,25 @@ export interface SearchFlightsParams {
     date: string | undefined
 }
 
+// Standard Spring Boot Pagination Wrapper
+export interface PageResponse<T> {
+    content: T[];
+    empty: boolean;
+    first: boolean;
+    last: boolean;
+    number: number;
+    numberOfElements: number;
+    size: number;
+    totalElements: number;
+    totalPages: number;
+    pageable: {
+        offset: number;
+        pageNumber: number;
+        pageSize: number;
+        paged: boolean;
+        unpaged: boolean;
+    };
+}
 
 interface Address {
     street?: string;
@@ -29,7 +48,7 @@ interface GeoCode {
 
 
 // Assuming you already have these types, or you can define them like this:
-export type FlightStatus = 'SCHEDULED' | 'DELAYED' | 'DEPARTED' | 'ARRIVED' | 'CANCELLED'; // Adjust based on your backend enum
+export type FlightStatus = 'SCHEDULED' | 'BOARDING' | 'DEPARTED' | 'IN_AIR' | 'DIVERTED' | 'LANDED' | 'ARRIVED' | 'COMPLETED' | 'DELAYED' | 'CANCELLED';
 
 
 
@@ -80,6 +99,37 @@ export interface FlightInstanceResponse {
     maxAdvanceBookingDays: number;
 
     isActive: boolean;
+}
+
+export interface AirlineResponse {
+    id: number;
+    name: string;
+    iataCode: string;
+}
+
+export interface FlightResponse {
+    id: number;
+    flightNumber: string;
+    airline: AirlineResponse;
+    departureAirport: AirportResponse;
+    arrivalAirport: AirportResponse;
+    isOperational: boolean;
+    economyPrice: number;
+    businessPrice: number;
+    firstClassPrice: number;
+    createdAt: string;
+    updatedAt: string;
+}
+
+export interface FlightRequest {
+    flightNumber: string;
+    airlineId?: number;
+    departureAirportId: number;
+    arrivalAirportId: number;
+    economyPrice: number;
+    businessPrice: number;
+    firstClassPrice: number;
+    isOperational: boolean;
 }
 
 

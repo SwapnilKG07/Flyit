@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { aircraftsApi } from "../../../api/aircraftsApi";
 import { type AircraftRequest, type AircraftResponse } from "../../../types";
 import axios from "axios";
@@ -9,34 +9,35 @@ export const useListAircrafts = () => {
      const [loading, setLoading] = useState(false);
      const [error, setError] = useState<string>();
 
-     useEffect(() => {
-          const fetchAircrafts = async () => {
-               setLoading(true);
-               try {
-                    const data = await aircraftsApi.listAircrafts();
-                    setAircrafts(data);
-               } catch (error) {
-                    if (axios.isAxiosError(error)) {
-                         // Safe access to server response errors (e.g., 400, 404, 500)
-                         const serverMessage = error.response?.data?.message || error.response?.data;
-                         const fallbackMessage = error.message; // e.g., "Network Error" or "Request failed with status code 404"
+     const fetchAircrafts = useCallback(async () => {
+          setLoading(true);
+          try {
+               const data = await aircraftsApi.listAircrafts();
+               setAircrafts(data);
+          } catch (error) {
+               if (axios.isAxiosError(error)) {
+                    // Safe access to server response errors (e.g., 400, 404, 500)
+                    const serverMessage = error.response?.data?.message || error.response?.data;
+                    const fallbackMessage = error.message; // e.g., "Network Error" or "Request failed with status code 404"
 
-                         // Set the error to the server's message if it exists, otherwise use fallback
-                         setError(typeof serverMessage === 'string' ? serverMessage : fallbackMessage);
-                    } else {
-                         // Handles standard JavaScript errors (e.g., code crash, syntax issues)
-                         const genericError = error as Error;
-                         setError(genericError.message || "An unexpected error occurred.");
-                    }
-                    console.error("Fetch products failed:", error);
-               } finally {
-                    setLoading(false);
+                    // Set the error to the server's message if it exists, otherwise use fallback
+                    setError(typeof serverMessage === 'string' ? serverMessage : fallbackMessage);
+               } else {
+                    // Handles standard JavaScript errors (e.g., code crash, syntax issues)
+                    const genericError = error as Error;
+                    setError(genericError.message || "An unexpected error occurred.");
                }
+               console.error("Fetch products failed:", error);
+          } finally {
+               setLoading(false);
           }
-          fetchAircrafts();
-     }, [])
+     }, []);
 
-     return { error, loading, aircrafts }
+     useEffect(() => {
+          fetchAircrafts();
+     }, [fetchAircrafts])
+
+     return { error, loading, aircrafts, refetch: fetchAircrafts }
 
 }
 

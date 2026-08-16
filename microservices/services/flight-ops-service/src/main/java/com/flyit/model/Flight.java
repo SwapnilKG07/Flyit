@@ -1,14 +1,10 @@
 package com.flyit.model;
-
-import com.flyit.enums.FlightStatus;
 import jakarta.persistence.*;
 import lombok.*;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
-
 import java.time.Instant;
-import java.time.LocalDateTime;
 
 @Entity
 @Getter
@@ -29,16 +25,10 @@ public class Flight {
     private  Long airlineId;
 
     @Column(nullable = false)
-    private Long aircraftId;
-
-
-    @Column(nullable = false)
     private Long departureAirportId;
 
     @Column(nullable = false)
     private Long arrivalAirportId;
-
-    private FlightStatus flightStatus=FlightStatus.SCHEDULED;
 
     @Column(nullable = false)
     private Double economyPrice;
@@ -49,6 +39,8 @@ public class Flight {
     @Column(nullable = false)
     private Double firstClassPrice;
 
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private Boolean isOperational = true;
 
     @CreatedDate
     @Column(updatable = false,nullable = false)

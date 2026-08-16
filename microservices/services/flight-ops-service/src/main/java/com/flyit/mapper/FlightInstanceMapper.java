@@ -16,6 +16,7 @@ public class FlightInstanceMapper {
                 .departureAirportId(
                         flightInstanceRequest.getDepartureAirportId() != null ? flightInstanceRequest.getDepartureAirportId() : flight.getDepartureAirportId()
                 )
+                .aircraftId(flightInstanceRequest.getAircraftId())
                 .arrivalAirportId(
                         flightInstanceRequest.getArrivalAirportId() != null ? flightInstanceRequest.getArrivalAirportId() : flight.getArrivalAirportId()
                 ).scheduleId(flightInstanceRequest.getScheduleId())
@@ -47,9 +48,9 @@ public class FlightInstanceMapper {
                 .airlineId(fi.getAirlineId())
                 .airlineName(airlineResponse.getName())
                 .airlineLogo(airlineResponse.getLogoUrl())
-                .aircraftId(aircraftResponse.getId())
-                .aircraftModal(aircraftResponse.getModel())
-                .aircraftCode(aircraftResponse.getCode())
+                .aircraftId(aircraftResponse != null ? aircraftResponse.getId() : null)
+                .aircraftModal(aircraftResponse != null ? aircraftResponse.getModel() : null)
+                .aircraftCode(aircraftResponse != null ? aircraftResponse.getCode() : null)
                 .departureAirport(departureAirport)
                 .arrivalAirport(arrivalAirport)
                 .departureDateTime(fi.getDepartureDateTime())
@@ -76,6 +77,9 @@ public class FlightInstanceMapper {
         if (request.getArrivalAirportId() != null) {
             existing.setArrivalAirportId(request.getArrivalAirportId());
         }
+
+        if (request.getAircraftId() != null) existing.setAircraftId(request.getAircraftId());
+
         if (request.getScheduleId() != null) {
             existing.setScheduleId(request.getScheduleId());
         }

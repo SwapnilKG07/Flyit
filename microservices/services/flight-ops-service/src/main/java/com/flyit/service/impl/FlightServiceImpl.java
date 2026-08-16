@@ -33,10 +33,6 @@ public class FlightServiceImpl implements FlightService {
         if(airlineResponse ==null){
             throw new Exception("Airline does not exists with this user.");
         }
-        AircraftResponse aircraftResponse=airlineClient.getAircraftById(flightRequest.getAircraftId());
-        if(aircraftResponse ==null){
-            throw new Exception("Aircraft does not exists with provided aircraft id.");
-        }
         AirportResponse departureAirport=airportClient.getAirportById(flightRequest.getDepartureAirportId());
         if(departureAirport ==null){
             throw new Exception("Departure airport does not exists with provided departure airport id.");
@@ -53,7 +49,7 @@ public class FlightServiceImpl implements FlightService {
         Flight flight= FlightMapper.toEntity(flightRequest);
         flight.setAirlineId(airlineResponse.getId());
         Flight saved=flightRepository.save(flight);
-        return FlightMapper.toResponse(saved,aircraftResponse,airlineResponse,departureAirport,arrivalAirport);
+        return FlightMapper.toResponse(saved,airlineResponse,departureAirport,arrivalAirport);
     }
 
     @Override
@@ -68,11 +64,6 @@ public class FlightServiceImpl implements FlightService {
 
         return flightRepository.findByAirlineId(airlineResponse.getId(),departureAirportId,arrivalAirportId,pageable).map(flight->{
             try{
-                AircraftResponse aircraftResponse=airlineClient.getAircraftById(flight.getAircraftId());
-                if(aircraftResponse ==null){
-                    throw new Exception("Aircraft does not exists with provided aircraft id.");
-                }
-
                 AirportResponse departureAirport=airportClient.getAirportById(flight.getDepartureAirportId());
                 if(departureAirport ==null){
                     throw new Exception("Departure airport does not exists with provided departure airport id.");
@@ -83,7 +74,7 @@ public class FlightServiceImpl implements FlightService {
                     throw new Exception("Arrival airport does not exists with provided arrival airport id.");
                 }
 
-             return  FlightMapper.toResponse(flight,aircraftResponse,airlineResponse,departureAirport,arrivalAirport);
+             return  FlightMapper.toResponse(flight,airlineResponse,departureAirport,arrivalAirport);
             }catch (Exception e){
                 throw  new RuntimeException(e);
             }
@@ -98,10 +89,6 @@ public class FlightServiceImpl implements FlightService {
         }
 
         Flight flight=flightRepository.findById(id).orElseThrow(()->new Exception("Flight not found with id"));
-        AircraftResponse aircraftResponse=airlineClient.getAircraftById(flight.getAircraftId());
-        if(aircraftResponse ==null){
-            throw new Exception("Aircraft does not exists with provided aircraft id.");
-        }
 
         AirportResponse departureAirport=airportClient.getAirportById(flight.getDepartureAirportId());
         if(departureAirport ==null){
@@ -113,7 +100,7 @@ public class FlightServiceImpl implements FlightService {
             throw new Exception("Arrival airport does not exists with provided arrival airport id.");
         }
 
-        return  FlightMapper.toResponse(flight,aircraftResponse,airlineResponse,departureAirport,arrivalAirport);
+        return  FlightMapper.toResponse(flight,airlineResponse,departureAirport,arrivalAirport);
     }
 
     @Override
@@ -131,10 +118,6 @@ public class FlightServiceImpl implements FlightService {
 
         FlightMapper.updateEntity(flightRequest,exising);
         Flight updated=flightRepository.save(exising);
-        AircraftResponse aircraftResponse=airlineClient.getAircraftById(updated.getAircraftId());
-        if(aircraftResponse ==null){
-            throw new Exception("Aircraft does not exists with provided aircraft id.");
-        }
 
         AirportResponse departureAirport=airportClient.getAirportById(updated.getDepartureAirportId());
         if(departureAirport ==null){
@@ -146,7 +129,7 @@ public class FlightServiceImpl implements FlightService {
             throw new Exception("Arrival airport does not exists with provided arrival airport id.");
         }
 
-        return  FlightMapper.toResponse(updated,aircraftResponse,airlineResponse,departureAirport,arrivalAirport);
+        return  FlightMapper.toResponse(updated,airlineResponse,departureAirport,arrivalAirport);
     }
 
     @Override
@@ -161,35 +144,5 @@ public class FlightServiceImpl implements FlightService {
            throw  new Exception("Flight not found with id and airline");
         }
         flightRepository.delete(exising);
-    }
-
-    @Override
-    public FlightResponse changeStatus(Long userId,Long id, FlightStatus status) throws Exception {
-        AirlineResponse airlineResponse = airlineClient.getAirlineByOwner(userId);
-        if(airlineResponse ==null){
-            throw new Exception("Airline does not exists with this user.");
-        }
-        Flight exising=flightRepository.findByIdAndAirlineId(id,airlineResponse.getId());
-        if(exising==null){
-            throw  new Exception("Flight not found with id and airline");
-        }
-        exising.setFlightStatus(status);
-        Flight updated=flightRepository.save(exising);
-        AircraftResponse aircraftResponse=airlineClient.getAircraftById(updated.getAircraftId());
-        if(aircraftResponse ==null){
-            throw new Exception("Aircraft does not exists with provided aircraft id.");
-        }
-        AirportResponse departureAirport=airportClient.getAirportById(updated.getDepartureAirportId());
-        if(departureAirport ==null){
-            throw new Exception("Departure airport does not exists with provided departure airport id.");
-        }
-
-        AirportResponse arrivalAirport=airportClient.getAirportById(updated.getArrivalAirportId());
-        if(arrivalAirport ==null){
-            throw new Exception("Arrival airport does not exists with provided arrival airport id.");
-        }
-
-        return  FlightMapper.toResponse(updated,aircraftResponse,airlineResponse,departureAirport,arrivalAirport);
-
     }
 }

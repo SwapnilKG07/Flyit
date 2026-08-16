@@ -7,5 +7,7 @@ export const ROUTES = {
     OWNER_DASHBOARD: "/admin/dashboard",
     AIRCRAFT_MANAGEMENT: "/admin/aircrafts",
     AIRLINE_DETAILS: "/admin/airline-details",
-    AIRLINE_OPERATIONS: "/admin/airline-operations"
+    AIRLINE_OPERATIONS: "/admin/airline-operations",
+
+    FLIGHT_DETAILS: "/admin/airline-operations/{id}"
 }

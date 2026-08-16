@@ -11,9 +11,9 @@ public class FlightScheduleMapper {
         if (flightScheduleRequest == null || flight == null) return null;
         return FlightSchedule.builder().flight(flight)
                 .departureAirportId(flight.getDepartureAirportId())
-                .arrivalAirportId(flight.getDepartureAirportId())
-                .departureDateTime(flightScheduleRequest.getDepartureTime())
-                .arrivalDateTime(flightScheduleRequest.getArrivalTime())
+                .arrivalAirportId(flight.getArrivalAirportId())
+                .departureTime(flightScheduleRequest.getDepartureTime())
+                .arrivalTime(flightScheduleRequest.getArrivalTime())
                 .startDate(flightScheduleRequest.getStartDate())
                 .endDate(flightScheduleRequest.getEndDate())
                 .operatingDays(flightScheduleRequest.getOperatingDays())
@@ -32,8 +32,8 @@ public class FlightScheduleMapper {
                 .flightNumber(flightSchedule.getFlight().getFlightNumber())
                 .departureAirport(departureAirport)
                 .arrivalAirport(arrivalAirport)
-                .departureTime(flightSchedule.getDepartureDateTime())
-                .arrivalTime(flightSchedule.getArrivalDateTime())
+                .departureTime(flightSchedule.getDepartureTime())
+                .arrivalTime(flightSchedule.getArrivalTime())
                 .startDate(flightSchedule.getStartDate())
                 .endDate(flightSchedule.getEndDate())
                 .operatingDays(flightSchedule.getOperatingDays())
@@ -43,8 +43,8 @@ public class FlightScheduleMapper {
 
     public static void updateEntity(FlightScheduleRequest request, FlightSchedule existing) {
         if (request == null || existing == null) return;
-        if (request.getDepartureTime() != null) existing.setDepartureDateTime(request.getDepartureTime());
-        if (request.getArrivalTime() != null) existing.setArrivalDateTime(request.getDepartureTime());
+        if (request.getDepartureTime() != null) existing.setDepartureTime(request.getDepartureTime());
+        if (request.getArrivalTime() != null) existing.setArrivalTime(request.getDepartureTime());
         if (request.getStartDate() != null) existing.setStartDate(request.getStartDate());
         if (request.getEndDate() != null) existing.setEndDate(request.getEndDate());
         if (request.getOperatingDays() != null) existing.setOperatingDays(request.getOperatingDays());

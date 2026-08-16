@@ -37,4 +37,6 @@ public interface FlightInstanceService {
             Long arrivalAirportId, 
             LocalDate onDate, 
             Pageable pageable) throws Exception;
+
+    public FlightInstanceResponse assignAircraft(Long userId, Long instanceId, Long aircraftId) throws Exception;
 }

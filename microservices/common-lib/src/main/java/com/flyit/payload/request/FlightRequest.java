@@ -21,9 +21,6 @@ public class FlightRequest {
 
     private Long airlineId;
 
-    @NotNull(message = "Aircraft ID is required")
-    private Long aircraftId;
-
     @NotNull(message = "Departure airport ID is required")
     private Long departureAirportId;
 
@@ -39,5 +36,6 @@ public class FlightRequest {
     @NotNull(message = "First class price is required")
     private Double firstClassPrice;
 
-    private FlightStatus status;
+    @NotNull(message = "Operational status must be specified")
+    private Boolean isOperational;
 }

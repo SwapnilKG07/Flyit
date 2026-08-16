@@ -26,6 +26,7 @@ public class FlightInstanceRequest {
 
     private Long arrivalAirportId;
 
+    private Long aircraftId;
     @NotNull(message ="Departure date-time is required")
     private LocalDateTime departureDateTime;
 

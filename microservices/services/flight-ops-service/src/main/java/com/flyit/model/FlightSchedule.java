@@ -33,10 +33,10 @@ public class FlightSchedule {
     private Long arrivalAirportId;
 
     @Column(nullable = false)
-    private LocalTime departureDateTime;
+    private LocalTime departureTime;
 
     @Column(nullable = false)
-    private LocalTime arrivalDateTime;
+    private LocalTime arrivalTime;
 
     @Column(nullable = false)
     private LocalDate startDate;

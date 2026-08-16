@@ -122,4 +122,10 @@ public class FlightSeatServiceImpl implements FlightSeatService {
                         .build())
                 .toList();
     }
+
+    @Override
+    @Transactional
+    public void deleteSeatsByFlightInstance(Long flightInstanceId) {
+        flightSeatRepository.deleteByFlightInstanceId(flightInstanceId);
+    }
 }

@@ -2,7 +2,7 @@
 
 import React, { useMemo, useState } from "react";
 import type { SortDescriptor } from "@heroui/react";
-import { Table, Pagination } from "@heroui/react";
+import { Table, Pagination, Skeleton } from "@heroui/react";
 import {
   tableFeatures,
   createPaginatedRowModel,
@@ -33,6 +33,8 @@ export type AppColumnDef<TData extends Record<string, any>> = ColumnDef<AppTable
 interface DataTableProps<TData extends Record<string, any>> {
   columns: AppColumnDef<TData>[];
   data: TData[];
+  isLoading?: boolean;
+  emptyContent?: React.ReactNode;
 }
 
 // Bridge functions for sorting state
@@ -54,6 +56,8 @@ const PAGE_SIZE = 10;
 export const DataTable = <TData extends Record<string, any>>({
   columns,
   data,
+  isLoading = false,
+  emptyContent = "No results found.",
 }: DataTableProps<TData>) => {
   const [sorting, setSorting] = useState<any>([]);
 
@@ -71,7 +75,7 @@ export const DataTable = <TData extends Record<string, any>>({
   const { pageIndex } = table.state.pagination;
   const pageCount = table.getPageCount();
   const pages = Array.from({ length: pageCount }, (_, i) => i + 1);
-  const start = pageIndex * PAGE_SIZE + 1;
+  const start = data.length === 0 ? 0 : pageIndex * PAGE_SIZE + 1;
   const end = Math.min((pageIndex + 1) * PAGE_SIZE, data.length);
 
   return (
@@ -100,18 +104,41 @@ export const DataTable = <TData extends Record<string, any>>({
             ))}
           </Table.Header>
           <Table.Body>
-            {table.getRowModel().rows.map((row) => (
-              <Table.Row key={row.id} id={row.id}>
-                {row.getVisibleCells().map((cell) => (
-                  <Table.Cell key={cell.id}>
-                    {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                  </Table.Cell>
-                ))}
-              </Table.Row>
-            ))}
+            {isLoading ? (
+              Array.from({ length: 5 }).map((_, rowIndex) => (
+                <Table.Row key={`skeleton-row-${rowIndex}`} id={`skeleton-row-${rowIndex}`}>
+                  {columns.map((_col, colIndex) => (
+                    <Table.Cell key={`skeleton-cell-${rowIndex}-${colIndex}`}>
+                      <div className="flex items-center gap-3 py-2">
+                        {colIndex === 0 && <Skeleton className="h-8 w-8 shrink-0 rounded-lg" />}
+                        <div className="flex-1 space-y-2">
+                          <Skeleton className="h-3 w-3/4 rounded" />
+                        </div>
+                      </div>
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
+              ))
+            ) : (
+              table.getRowModel().rows.map((row) => (
+                <Table.Row key={row.id} id={row.id}>
+                  {row.getVisibleCells().map((cell) => (
+                    <Table.Cell key={cell.id}>
+                      {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                    </Table.Cell>
+                  ))}
+                </Table.Row>
+              ))
+            )}
           </Table.Body>
         </Table.Content>
       </Table.ScrollContainer>
+
+      {!isLoading && data.length === 0 && (
+        <div className="w-full flex justify-center items-center py-10 text-gray-500">
+          {emptyContent}
+        </div>
+      )}
       <Table.Footer>
         <Pagination size="sm">
           <Pagination.Summary>
