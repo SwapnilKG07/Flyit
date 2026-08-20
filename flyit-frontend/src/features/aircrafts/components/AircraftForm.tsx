@@ -36,7 +36,6 @@ const getAircraftFormValues = (initialData: AircraftRequest | null): AircraftFor
 const AircraftForm: React.FC<AircraftFormProps> = ({ initialData, aircraftId, onSubmit }) => {
   const formValues = useMemo(() => getAircraftFormValues(initialData), [initialData]);
   const {
-    register,
     handleSubmit,
     control,
     reset,

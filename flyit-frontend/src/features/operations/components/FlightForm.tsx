@@ -1,12 +1,11 @@
 import React, { useEffect, useMemo } from 'react'
 import type { FlightRequest } from '../../../types';
 import { useForm, Controller } from 'react-hook-form';
-import { type FlightFormValues, flightsSchema } from '../shcema/flightsSchema';
+import { type FlightFormValues, flightsSchema } from '../schema/flightsSchema';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useCreateFlight, useUpdateFlight } from '../hooks/flightOperations';
 import { Input, Label, TextField, Typography, Select, ListBox, ListBoxItem } from '@heroui/react';
 import { useListAirports } from '../../flights/hooks/useListAirports';
-import { useListAircrafts } from '../../aircrafts/api/aircraftsManagement';
 
 
 const getFlightFormValues = (initialData: FlightRequest | null): FlightFormValues => ({
@@ -34,7 +33,6 @@ const FlightForm: React.FC<FlightFormProps> = ({
 }) => {
      const formValues = useMemo(() => getFlightFormValues(initialData), [initialData]);
      const {
-          register,
           handleSubmit,
           control,
           watch,

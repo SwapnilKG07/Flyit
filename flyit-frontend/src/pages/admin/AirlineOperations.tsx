@@ -1,12 +1,15 @@
 import React, { useState } from 'react'
 import RightPanelTemplate from '../../components/layout/RightPanelTemplate';
 import { Button, Chip } from '@heroui/react';
+
 import { Plus, Pencil } from '@gravity-ui/icons';
 import { useListFlightRoutes } from '../../features/operations/hooks/flightOperations';
 import { DataTable } from '../../components/ui/DataTable';
 import type { FlightRequest, FlightResponse } from '../../types';
 import type { AppColumnDef } from '../../components/ui/DataTable';
 import FligtsDrawer from '../../features/operations/components/FligtsDrawer';
+import { ROUTES } from '../../routing/constants';
+import { Link } from 'react-router-dom';
 
 const AirlineOperations: React.FC = () => {
      const { flightsRoutes, loading, refetch } = useListFlightRoutes();
@@ -31,7 +34,17 @@ const AirlineOperations: React.FC = () => {
      const columns: AppColumnDef<FlightResponse>[] = [
           {
                accessorKey: 'flightNumber',
-               header: 'FLIGHT NUMBER'
+               header: 'FLIGHT NUMBER',
+               cell: ({ row }) => (
+                    <div className="flex items-center gap-3 text-foreground">
+                         <div className="flex items-center justify-center w-8 h-8 rounded bg-surface-variant text-tertiary text-xs font-semibold">
+                              {row.original.flightNumber.substring(0, 2)}
+                         </div>
+                         <Link className="font-semibold text-sm text-foreground hover:opacity-80 hover:underline" to={ROUTES.FLIGHT_DETAILS.replace(':id', row.original.id.toString())}>
+                              {row.original.flightNumber}
+                         </Link>
+                    </div>
+               )
           },
           {
                id: 'route',
