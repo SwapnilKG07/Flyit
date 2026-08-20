@@ -18,7 +18,7 @@ public interface FlightInstanceRepository extends JpaRepository<FlightInstance,L
         and (:arrivalAirportId is null  or fi.arrivalAirportId=:arrivalAirportId)
         and (:flightId is null  or fi.flight.id=:flightId)
         and (:dayStart is null or fi.departureDateTime >=:dayStart)
-        and (:dayEnd is null or fi.arrivalDateTime <=:dayEnd)   
+        and (:dayEnd is null or fi.departureDateTime <:dayEnd)   
     """)
     Page<FlightInstance> findByAirlineId(@Param("airlineId") Long airlineId,
                                          @Param("departureAirportId") Long departureAirportId,
@@ -49,5 +49,7 @@ public interface FlightInstanceRepository extends JpaRepository<FlightInstance,L
     @org.springframework.data.jpa.repository.Modifying
     @Query("DELETE FROM FlightInstance f WHERE f.scheduleId = :scheduleId")
     void deleteByScheduleId(@Param("scheduleId") Long scheduleId);
+    
+    java.util.List<FlightInstance> findByScheduleId(Long scheduleId);
 }
 

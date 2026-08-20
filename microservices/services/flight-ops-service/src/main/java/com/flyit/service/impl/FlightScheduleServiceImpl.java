@@ -38,6 +38,7 @@ public class FlightScheduleServiceImpl implements FlightScheduleService {
     private final FlightInstanceRepository flightInstanceRepository;
 
     @Override
+    @jakarta.transaction.Transactional
     public FlightScheduleResponse createFlightSchedule(Long userId, FlightScheduleRequest flightScheduleRequest) throws Exception {
         Long airlineId = airlineClient.getAirlineByOwner(userId).getId();
         Flight flight=flightRepository.findById(flightScheduleRequest.getFlightId()).orElseThrow(()->new Exception("Flight not found with given flight id"));
@@ -72,7 +73,7 @@ public class FlightScheduleServiceImpl implements FlightScheduleService {
                 flightInstanceRequest.setArrivalDateTime(
                         LocalDateTime.of(arrivalDate,flightSchedule.getArrivalTime())
                 );
-                flightInstanceService.createFlightInstance(airlineId,flightInstanceRequest);
+                flightInstanceService.createFlightInstance(userId,flightInstanceRequest);
             }
         }
         return convertToFlightScheduleResponse(flightSchedule);
@@ -104,8 +105,28 @@ public class FlightScheduleServiceImpl implements FlightScheduleService {
     @jakarta.transaction.Transactional
     public void deleteFlightSchedule(Long id) throws Exception {
         FlightSchedule existing=flightScheduleRepository.findById(id).orElseThrow(()->new  Exception("Flight schedule not found with id"));
-        flightInstanceRepository.deleteByScheduleId(id);
-        flightScheduleRepository.delete(existing);
+        
+        // TERMINATION PATTERN
+        // 1. Mark schedule as inactive and end it today
+        existing.setIsActive(false);
+        existing.setEndDate(java.time.LocalDate.now());
+        flightScheduleRepository.save(existing);
+        
+        // 2. Delete only FUTURE flight instances that don't have an aircraft assigned yet.
+        // We preserve historical flights and future flights that have already been assigned/booked.
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        java.util.List<com.flyit.model.FlightInstance> instances = flightInstanceRepository.findByScheduleId(id);
+        
+        for (com.flyit.model.FlightInstance instance : instances) {
+            if (instance.getDepartureDateTime().isAfter(now) && instance.getAircraftId() == null) {
+                flightInstanceRepository.delete(instance);
+            } else if (instance.getDepartureDateTime().isAfter(now) && instance.getAircraftId() != null) {
+                // If it HAS an aircraft, it means we committed to it (potentially sold tickets).
+                // We should cancel it by setting status to CANCELLED instead of hard deleting.
+                instance.setStatus(com.flyit.enums.FlightStatus.CANCELLED);
+                flightInstanceRepository.save(instance);
+            }
+        }
     }
 
     FlightScheduleResponse convertToFlightScheduleResponse(FlightSchedule flightSchedule){

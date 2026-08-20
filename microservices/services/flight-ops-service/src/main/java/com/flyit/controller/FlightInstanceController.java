@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.PatchMapping;
 
 import java.time.LocalDate;
 
@@ -46,6 +47,15 @@ public class FlightInstanceController {
             @Valid @RequestBody FlightInstanceRequest request
     ) throws Exception {
         return ResponseEntity.ok(flightInstanceService.updateFlightInstance(userId,id, request));
+    }
+
+    @PatchMapping("/{id}/aircraft/{aircraftId}")
+    public ResponseEntity<FlightInstanceResponse> assignAircraft(
+            @PathVariable("id") Long id,
+            @PathVariable("aircraftId") Long aircraftId,
+            @RequestHeader("X-User-Id") Long userId
+    ) throws Exception {
+        return ResponseEntity.ok(flightInstanceService.assignAircraft(userId, id, aircraftId));
     }
 
     @GetMapping("/airline")
