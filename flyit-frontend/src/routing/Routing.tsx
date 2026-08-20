@@ -11,6 +11,7 @@ import AdminLayout from '../components/layout/AdminLayout'
 import MyAirlineDetail from '../pages/admin/MyAirlineDetail'
 import Aircrafts from '../pages/admin/Aircrafts'
 import AirlineOperations from '../pages/admin/AirlineOperations'
+import FlightDetails from '../pages/admin/FlightDetails'
 
 const Routing: React.FC = () => {
   return (
@@ -36,9 +37,17 @@ const Routing: React.FC = () => {
 
           <Route path={ROUTES.AIRCRAFT_MANAGEMENT} element={<Aircrafts />} />
           <Route path={ROUTES.AIRLINE_DETAILS} element={<MyAirlineDetail />} />
-          <Route path={ROUTES.AIRLINE_OPERATIONS} element={<AirlineOperations />} />
+
+          <Route path={ROUTES.AIRLINE_OPERATIONS}>
+            {/* The `index` route renders when exactly at /admin/airline-operations */}
+            <Route index element={<AirlineOperations />} />
+
+            {/* This nested route renders at /admin/airline-operations/:id */}
+            <Route path={ROUTES.FLIGHT_DETAILS} element={<FlightDetails />} />
+          </Route>
+
         </Route>
-        {/* You can add more admin routes here later (e.g., /admin/flights) */}
+
       </Route>
     </Routes >
   )

@@ -8,7 +8,7 @@ interface FlightsDisplayCardProps {
 
 const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data }) => {
     return (
-        <Card className='flex flex-col bg-white md:flex-row w-full gap-2 mb-4 p-4 rounded-md shadow-sm border border-outline-variant/30'>
+        <Card className='flex flex-col bg-surface md:flex-row w-full gap-2 mb-4 p-4 rounded-md shadow-sm border border-outline-variant/30'>
             <div className='w-full flex-1'>
                 <div className="flex flex-row items-center gap-4">
                     {/* Left Side: Avatar */}
@@ -41,7 +41,7 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data }) => {
 
                     {/* Departure Block */}
                     <div className='flex flex-col items-center min-w-[60px]'>
-                        <Typography type="body" className="text-3xl font-bold text-gray-900 leading-none mb-1">
+                        <Typography type="body" className="text-3xl font-bold text-foreground leading-none mb-1">
                             {(() => {
                                 if (!data.departureDateTime) return '';
                                 const d = new Date(data.departureDateTime);
@@ -94,7 +94,7 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data }) => {
                     {/* Arrival Block */}
                     <div className='flex flex-col items-center min-w-[60px]'>
                         <div className="flex flex-row items-start">
-                            <Typography type="body" className="text-3xl font-bold text-gray-900 leading-none mb-1">
+                            <Typography type="body" className="text-3xl font-bold text-foreground leading-none mb-1">
                                 {(() => {
                                     if (!data.arrivalDateTime) return '';
                                     const d = new Date(data.arrivalDateTime);
@@ -122,7 +122,7 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data }) => {
                     ₹{data.economyPrice}
                 </Typography>
                 
-                <Button className="text-base font-bold w-full max-w-[180px] bg-primary text-white rounded-md h-11">
+                <Button className="text-base font-bold w-full max-w-[180px] bg-primary text-on-primary rounded-md h-11">
                     Book Now
                 </Button>
                 

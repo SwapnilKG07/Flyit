@@ -10,7 +10,7 @@ interface DisplayCurrentSearchConfigProps {
 const DisplayCurrentSearchConfig: React.FC<DisplayCurrentSearchConfigProps> = ({ data
 }) => {
     return (
-        <div className='w-full flex flex-col sm:flex-row items-center justify-between gap-4 px-margin-mobile md:px-margin-desktop py-3 border-b bg-white sticky top-0 z-50 shadow-sm'>
+        <div className='w-full flex flex-col sm:flex-row items-center justify-between gap-4 px-margin-mobile md:px-margin-desktop py-3 border-b bg-surface sticky top-0 z-50 shadow-sm'>
             {/* Left Side: Route and Date */}
             <div className='flex flex-row items-center flex-wrap gap-x-4 gap-y-2 justify-center sm:justify-start w-full'>
                 

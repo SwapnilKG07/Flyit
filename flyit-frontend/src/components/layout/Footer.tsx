@@ -4,7 +4,7 @@ export const Footer: React.FC = () => {
     return (
         <footer className="w-full bottom-0 bg-surface border-t border-outline-variant mt-auto">
             <div className="flex flex-col md:flex-row justify-between items-center px-4 md:px-margin-desktop py-12 max-w-container-max mx-auto gap-6">
-                <div className="font-serif text-2xl font-bold text-primary tracking-widest italic">
+                <div className="font-serif text-2xl font-bold text-primary italic">
                     Flyit
                 </div>
                 <div className="flex flex-wrap justify-center gap-6">

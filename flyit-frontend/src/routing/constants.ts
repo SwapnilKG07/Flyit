@@ -9,5 +9,6 @@ export const ROUTES = {
     AIRLINE_DETAILS: "/admin/airline-details",
     AIRLINE_OPERATIONS: "/admin/airline-operations",
 
-    FLIGHT_DETAILS: "/admin/airline-operations/{id}"
+    FLIGHT_DETAILS: "/admin/airline-operations/:id"
+
 }

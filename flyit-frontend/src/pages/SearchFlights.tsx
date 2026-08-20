@@ -30,7 +30,7 @@ const SearchFlights: React.FC = () => {
         <div className='flex flex-col lg:flex-row items-start gap-6'>
           {/* Left Sidebar - Filters */}
           <div className="w-full lg:w-[280px] flex-shrink-0">
-            <Card className="w-full bg-white rounded-md p-2 shadow-sm border border-outline-variant/30">
+            <Card className="w-full bg-surface rounded-md p-2 shadow-sm border border-outline-variant/30">
               <div className="px-4 py-3">
                 <Typography type="h3" className="font-bold text-tertiary mb-4">Airlines</Typography>
                 
