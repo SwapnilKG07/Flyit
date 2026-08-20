@@ -220,4 +220,49 @@ export interface AircraftRequest {
     status: AircraftStatus;
     isAvailable: boolean;
     currentAirportId?: number;
-}
+}
+
+// ==========================================
+// SCHEDULE & INSTANCE TYPES
+// ==========================================
+
+export interface FlightScheduleRequest {
+    flightId: number;
+    departureTime: string; 
+    arrivalTime: string;
+    operatingDays: string[]; 
+    startDate: string; 
+    endDate: string;
+}
+
+export interface FlightScheduleResponse {
+    id: number;
+    flightId: number;
+    flightNumber: string;
+    departureTime: string;
+    arrivalTime: string;
+    operatingDays: string[];
+    startDate: string;
+    endDate: string;
+    isActive: boolean;
+    departureAirport: any; // Using any for brevity or can map to AirportResponse if defined
+    arrivalAirport: any;
+}
+
+export interface FlightInstanceRequest {
+    flightId: number;
+    scheduleId?: number;
+    departureAirportId?: number;
+    arrivalAirportId?: number;
+    aircraftId?: number;
+    departureDateTime: string; // ISO string
+    arrivalDateTime: string; // ISO string
+    totalSeats: number;
+    availableSeats?: number;
+    status?: FlightStatus;
+    minAdvancedBookingDays?: number;
+    maxAdvancedBookingDays?: number;
+    isActive?: boolean;
+}
+
+export type FlightInstanceStatus = 'SCHEDULED' | 'BOARDING' | 'IN_FLIGHT' | 'LANDED' | 'DELAYED' | 'CANCELLED';

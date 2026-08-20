@@ -26,6 +26,11 @@ export const flightApi = {
         return response.data; // Note: returns a Page<FlightResponse>
     },
 
+    getFlightById: async (id: number): Promise<FlightResponse> => {
+        const response = await apiClient.get<FlightResponse>(`/flights/${id}`);
+        return response.data;
+    },
+
     createFlight: async (flightRequest: FlightRequest): Promise<FlightResponse> => {
         const response = await apiClient.post('/flights', flightRequest);
         return response.data;

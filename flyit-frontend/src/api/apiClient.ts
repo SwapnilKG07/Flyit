@@ -22,4 +22,21 @@ apiClient.interceptors.request.use(
     },
     (error) => Promise.reject(error)
 );
+
+// Automatically intercept 401 Unauthorized responses to log the user out
+apiClient.interceptors.response.use(
+    (response) => response,
+    (error) => {
+        if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+            // Token is expired or invalid
+            localStorage.removeItem('jwt_token');
+            localStorage.removeItem('auth_user');
+            
+            // Redirect to login page
+            window.location.href = '/login';
+        }
+        return Promise.reject(error);
+    }
+);
+
 export default apiClient;
