@@ -64,14 +64,14 @@ const Home: React.FC = () => {
           <div className="w-full h-full bg-cover bg-center absolute inset-0" style={{
             backgroundImage: `url(${homeBackground})`
           }} />
-          <div className="absolute inset-0 bg-gradient-to-b from-primary/20 to-background"></div>
+          <div className="absolute inset-0 bg-gradient-to-b from-scrim/25 via-background/60 to-background dark:from-scrim/80 dark:via-background/90 dark:to-background"></div>
         </div>
         <div className="relative z-10 w-full max-w-container-max mx-auto flex flex-col items-center">
           <div className="text-center mb-stack-lg">
             <Typography className='text-center' type="h1">Elevate Your Journey</Typography>
             <Typography className='text-center' color='default' type='body'>Experience seamless, premium aviation booking designed for the discerning traveler.</Typography>
           </div>
-          <Card className='w-full p-10' variant="secondary">
+          <Card className='w-full p-10 rounded-md bg-surface/95 border border-outline-variant/40' variant="secondary">
             <div className='flex flex-col gap-4 items-center md:flex-row md:justify-evenly md:items-end'>
               <SearchableAirportDropdown
                 label="ORIGIN"
@@ -97,7 +97,7 @@ const Home: React.FC = () => {
 
               </div>
               <div className="flex flex-col flex-1 justify-end w-full md:w-auto">
-                <Button className="h-14 text-lg font-bold w-full bg-primary text-white rounded-md" onPress={onSearch}>
+                <Button className="h-14 text-lg font-bold w-full bg-primary text-on-primary rounded-md" onPress={onSearch}>
                   <IconSearch /> Search
                 </Button>
               </div>

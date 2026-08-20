@@ -26,8 +26,8 @@ export const CustomDatePicker:React.FC<CustomDatePickerProps> =({value,onChange}
       id="date"
       className="w-full"
     >
-      <DateField.Group className="h-14 flex items-center bg-white border-2 border-default-200 rounded-lg shadow-sm w-full">
-        <DateField.Input className='text-lg font-bold w-full h-full flex items-center'>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
+      <DateField.Group className="h-14 flex items-center bg-surface-variant border border-outline-variant/50 rounded-md shadow-sm w-full">
+        <DateField.Input className='text-lg font-bold w-full h-full flex items-center px-3'>{(segment) => <DateField.Segment segment={segment} />}</DateField.Input>
         <DateField.Suffix>
           <DatePicker.Trigger>
             <DatePicker.TriggerIndicator />

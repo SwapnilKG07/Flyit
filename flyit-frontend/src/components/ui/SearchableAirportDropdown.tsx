@@ -40,7 +40,7 @@ export const SearchableAirportDropdown: React.FC<SearchableDropdownProps> = ({ l
         <PopoverTrigger>
           <div className="w-full cursor-pointer">
             <Input
-              className="w-full h-14 bg-surface pointer-events-none text-lg font-bold"
+              className="w-full h-14 bg-surface-variant border border-outline-variant/50 rounded-md pointer-events-none text-lg font-bold"
               placeholder={placeholder}
               value={displayValue}
               readOnly
