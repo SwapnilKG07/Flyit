@@ -1,9 +1,11 @@
 import { Book, Calendar, LayoutSideContentLeft, Rectangles4 } from '@gravity-ui/icons';
 import { Avatar, Button, Typography } from '@heroui/react';
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { ROUTES } from '../../../routing/constants';
+import { useTheme } from '../../../hooks/useTheme';
+import { Moon, Sun } from 'lucide-react';
 
 interface OptionType {
      label: string;
@@ -12,6 +14,9 @@ interface OptionType {
 }
 const LeftMenuPane = () => {
      const { user } = useAuth();
+     const { isDark, toggleTheme } = useTheme();
+     const location = useLocation();
+     
      const options: OptionType[] = [
           {
                label: 'Dashboard',
@@ -44,7 +49,7 @@ const LeftMenuPane = () => {
                          ✈
                     </Avatar>
                     <div>
-                         <span className="font-serif text-xl font-bold text-primary tracking-widest italic">
+                         <span className="font-serif text-xl font-bold text-primary italic">
                               Flyit
                          </span>
                          <Typography type='body-sm' className='text-tertiary'>Management Console</Typography>
@@ -54,7 +59,7 @@ const LeftMenuPane = () => {
                </div>
 
                {options.map((item) => {
-                    const isActive = location.pathname === item.link;
+                    const isActive = location.pathname === item.link || location.pathname.startsWith(item.link + '/');
 
                     return <Button
                          key={item.label} // Always add a key when mapping!
@@ -68,13 +73,25 @@ const LeftMenuPane = () => {
                     </Button>
 
                })}
-               <Button variant='ghost' size='lg' className=' rounded-sm w-full justify-start mt-auto gap3'>
-                    <Avatar size='sm' className='bg-primary'><Typography type='h6' className='text-on-primary font-bold'>{user?.user.fullName.charAt(0)}</Typography></Avatar>
-                    <div>
-                         <Typography type='body'>{user?.user.fullName}</Typography>
-
-                    </div>
-               </Button>
+               
+               <div className="mt-auto flex flex-col gap-2">
+                   <Button 
+                       variant="ghost" 
+                       size="lg" 
+                       className="rounded-md w-full justify-start gap-4 text-tertiary hover:bg-surface-variant/50"
+                       onPress={toggleTheme}
+                   >
+                       {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+                       <Typography type='body'>{isDark ? 'Light Mode' : 'Dark Mode'}</Typography>
+                   </Button>
+                   
+                   <Button variant='ghost' size='lg' className=' rounded-sm w-full justify-start gap-3'>
+                        <Avatar size='sm' className='bg-primary'><Typography type='h6' className='text-on-primary font-bold'>{user?.user.fullName.charAt(0) || 'U'}</Typography></Avatar>
+                        <div>
+                             <Typography type='body'>{user?.user.fullName || 'User'}</Typography>
+                        </div>
+                   </Button>
+               </div>
           </div>
      )
 }

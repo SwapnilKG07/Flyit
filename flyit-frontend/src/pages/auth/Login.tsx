@@ -46,7 +46,7 @@ const Login: React.FC = () => {
                     <div className="absolute inset-0 bg-black/40 dark:bg-black/70"></div>
                </div>
 
-               <Card className="relative z-10 w-full max-w-md p-8 bg-surface/90 backdrop-blur-md shadow-2xl border-none">
+               <Card className="relative z-10 w-full max-w-md p-8 bg-surface/90 backdrop-blur-md shadow-2xl border-none rounded-md">
                     <div className="text-center mb-8">
                          <span className="font-serif text-4xl text-primary mb-2 block">✈</span>
                          <Typography type="h3" className="font-bold text-tertiary">Welcome Back</Typography>
@@ -89,7 +89,7 @@ const Login: React.FC = () => {
 
                          <Button
                               variant="primary"
-                              className="w-full h-12 font-bold text-lg mt-4"
+                              className="w-full h-12 font-bold text-lg mt-4 rounded-md bg-primary text-on-primary hover:bg-primary/90"
                               onPress={handleLogin}
                               isPending={loading}
                          >

@@ -8,7 +8,8 @@
     font-weight: 400;
     /* Body: 400-500 */
     background-color: var(--color-background);
-    transition: background-color 0.3s ease;
+    color: var(--color-foreground);
+    transition: background-color 0.3s ease, color 0.3s ease;
   }
 
   h1,
@@ -43,27 +44,30 @@
 
 /* Optional: Support for dark mode so the background isn't blindingly bright */
 .dark body {
-  background-color: #0f172a;
+  background-color: var(--color-background);
 }
 
-@theme {
+:root {
   /* Font Family Override */
   --font-sans: 'Inter', sans-serif;
 
-  /* Brand Colors from DESIGN.md */
+  /* LIGHT THEME */
   --color-primary: #00236f;
   --color-on-primary: #ffffff;
   --color-secondary: #0060ac;
   --color-on-secondary: #ffffff;
   --color-tertiary: #262b2e;
   --color-background: #f7f9fb;
+  --color-foreground: #1c1b1f;
   --color-surface: #f7f9fb;
   --color-surface-variant: #e0e3e5;
   --color-outline: #757682;
   --color-outline-variant: #c5c5d3;
   --color-on-surface-variant: #444651;
+  --color-on-surface: #1c1b1f;
+  --color-scrim: #000000;
   --color-error: #ba1a1a;
-
+  
   /* Spacing */
   --spacing-stack-sm: 8px;
   --spacing-margin-desktop: 64px;
@@ -73,4 +77,45 @@
   --spacing-stack-lg: 32px;
   --spacing-stack-md: 16px;
   --spacing-container-max: 1280px;
+}
+
+.dark {
+  /* DARK THEME */
+  --color-primary: #aaccff;
+  --color-on-primary: #002a7a;
+  --color-secondary: #80c6ff;
+  --color-on-secondary: #00345b;
+  --color-tertiary: #c1c5ce;
+  --color-background: #121417;
+  --color-foreground: #e2e2e5;
+  --color-surface: #1a1c1e;
+  --color-surface-variant: #42474e;
+  --color-outline: #8d9199;
+  --color-outline-variant: #42474e;
+  --color-on-surface-variant: #c3c7cf;
+  --color-on-surface: #e2e2e5;
+  --color-scrim: #000000;
+  --color-error: #ffb4ab;
+}
+
+@theme {
+  --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
+  --color-secondary: var(--color-secondary);
+  --color-on-secondary: var(--color-on-secondary);
+  --color-tertiary: var(--color-tertiary);
+  --color-background: var(--color-background);
+  --color-foreground: var(--color-foreground);
+  --color-surface: var(--color-surface);
+  --color-surface-variant: var(--color-surface-variant);
+  --color-outline: var(--color-outline);
+  --color-outline-variant: var(--color-outline-variant);
+  --color-on-surface-variant: var(--color-on-surface-variant);
+  --color-on-surface: var(--color-on-surface);
+  --color-scrim: var(--color-scrim);
+  --color-error: var(--color-error);
+  --color-default-50: var(--color-surface);
+  --color-default-100: var(--color-surface-variant);
+  --color-default-200: var(--color-outline-variant);
+  --color-default-500: var(--color-on-surface-variant);
 }
