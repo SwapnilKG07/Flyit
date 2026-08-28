@@ -265,4 +265,17 @@ export interface FlightInstanceRequest {
     isActive?: boolean;
 }
 
-export type FlightInstanceStatus = 'SCHEDULED' | 'BOARDING' | 'IN_FLIGHT' | 'LANDED' | 'DELAYED' | 'CANCELLED';
+export type FlightInstanceStatus = 'SCHEDULED' | 'BOARDING' | 'IN_FLIGHT' | 'LANDED' | 'DELAYED' | 'CANCELLED';
+
+export interface FlightSeatResponse {
+    id: number;
+    flightInstanceId: number;
+    seatCode: string;
+    cabinClass: "ECONOMY" | "BUSINESS" | "FIRST";
+    priceMultiplier: number;
+    isAvailable: boolean;
+    isExitRow: boolean;
+    hasExtraLegroom: boolean;
+    isWindow: boolean;
+    isAisle: boolean;
+}

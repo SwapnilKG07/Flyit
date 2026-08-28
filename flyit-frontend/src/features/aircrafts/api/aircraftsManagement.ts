@@ -27,7 +27,7 @@ export const useListAircrafts = () => {
                     const genericError = error as Error;
                     setError(genericError.message || "An unexpected error occurred.");
                }
-               console.error("Fetch products failed:", error);
+               console.error("Unable to fetch aircrafts:", error);
           } finally {
                setLoading(false);
           }

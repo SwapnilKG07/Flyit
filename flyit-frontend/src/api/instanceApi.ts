@@ -24,6 +24,10 @@ export const instanceApi = {
         return response.data;
     },
 
+    getInstanceById: async (instanceId: number): Promise<FlightInstanceResponse> => {
+        const response = await apiClient.get(`/flight-instance/${instanceId}`);
+        return response.data
+    },
     assignAircraft: async (instanceId: number, aircraftId: number): Promise<FlightInstanceResponse> => {
         const response = await apiClient.patch(`/flight-instance/${instanceId}/aircraft/${aircraftId}`, {});
         return response.data;
