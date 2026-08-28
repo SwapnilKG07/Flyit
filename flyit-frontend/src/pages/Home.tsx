@@ -1,5 +1,6 @@
 import { Button, Card, IconSearch, Label, Typography, type DateValue } from '@heroui/react';
 import React, { useState } from 'react'
+import toast from 'react-hot-toast';
 import type { SearchFlightsParams } from '../types';
 import { CustomDatePicker } from '../components/ui/CustomDatePicker';
 import homeBackground from '../assets/home_background.jpg';
@@ -19,14 +20,21 @@ const Home: React.FC = () => {
     arrivalAirportId: undefined,
     date: undefined
   });
+  const [passengers, setPassengers] = useState(1);
 
   const navigate = useNavigate();
 
   const onSearch = async () => {
+    if (!searchFields.departureAirportId || !searchFields.arrivalAirportId || !searchFields.date) {
+      toast.error('Please select an origin, destination, and date to search flights.');
+      return;
+    }
+
     const params = new URLSearchParams({
       origin: searchFields.departureAirportId?.toString() ?? "1",
       destination: searchFields.arrivalAirportId?.toString() ?? "2",
-      date: searchFields.date ?? new Date().toISOString().split('T')[0]
+      date: searchFields.date ?? new Date().toISOString().split('T')[0],
+      passengers: passengers.toString()
     });
 
     navigate({
@@ -95,6 +103,24 @@ const Home: React.FC = () => {
                   setValue(value);
                 }} />
 
+              </div>
+              <div className="flex flex-col gap-1 flex-1 w-full md:w-auto max-w-[120px]">
+                <Label className='text-lg font-bold text-on-surface'>PASSENGERS</Label>
+                <div className="h-14 flex items-center justify-between bg-surface-variant border border-outline-variant/50 rounded-md shadow-sm w-full px-2">
+                  <button 
+                    onClick={() => setPassengers(p => Math.max(1, p - 1))}
+                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-outline-variant/50 text-foreground font-bold transition-colors cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <span className="text-lg font-bold text-foreground">{passengers}</span>
+                  <button 
+                    onClick={() => setPassengers(p => Math.min(9, p + 1))}
+                    className="w-8 h-8 flex items-center justify-center rounded-full hover:bg-outline-variant/50 text-foreground font-bold transition-colors cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
               </div>
               <div className="flex flex-col flex-1 justify-end w-full md:w-auto">
                 <Button className="h-14 text-lg font-bold w-full bg-primary text-on-primary rounded-md" onPress={onSearch}>

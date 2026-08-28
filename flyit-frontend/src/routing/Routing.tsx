@@ -12,12 +12,14 @@ import MyAirlineDetail from '../pages/admin/MyAirlineDetail'
 import Aircrafts from '../pages/admin/Aircrafts'
 import AirlineOperations from '../pages/admin/AirlineOperations'
 import FlightDetails from '../pages/admin/FlightDetails'
+import BookFlight from '../pages/booking/BookFlight'
 
 const Routing: React.FC = () => {
   return (
     <Routes>
       <Route index element={<Home />}></Route>
       <Route path={ROUTES.SEARCH_FLIGHTS} element={<SearchFlights />} />
+      <Route path={ROUTES.BOOK_FLIGHT} element={<BookFlight />} />
 
       <Route path={ROUTES.LOGIN} element={<Login />} />
       <Route path={ROUTES.SIGNUP} element={<Signup />} />

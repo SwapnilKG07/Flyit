@@ -1,12 +1,17 @@
 import React from 'react'
 import type { FlightInstanceResponse } from '../../../types'
 import { Avatar, Button, Card, Typography } from '@heroui/react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 
 interface FlightsDisplayCardProps {
     data: FlightInstanceResponse
 }
 
 const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data }) => {
+    const navigate = useNavigate();
+    const [searchParams] = useSearchParams();
+    const passengers = searchParams.get('passengers') || '1';
+
     return (
         <Card className='flex flex-col bg-surface md:flex-row w-full gap-2 mb-4 p-4 rounded-md shadow-sm border border-outline-variant/30'>
             <div className='w-full flex-1'>
@@ -111,21 +116,21 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data }) => {
                 </div>
             </div>
             <div className="hidden md:block w-px self-stretch bg-outline-variant opacity-30 mx-2"></div>
-            
+
             {/* Right Side Pricing Block */}
             <div className='w-full md:w-[220px] flex flex-col justify-center items-center gap-1.5 md:min-w-[200px]'>
                 <Typography type="body" className="text-on-surface-variant text-xs font-semibold">
                     One way per person
                 </Typography>
-                
+
                 <Typography type="h2" className="text-primary font-bold text-3xl mb-1">
                     ₹{data.economyPrice}
                 </Typography>
-                
-                <Button className="text-base font-bold w-full max-w-[180px] bg-primary text-on-primary rounded-md h-11">
+
+                <Button onPress={() => navigate(`/book/${data.id}?passengers=${passengers}`)} className="text-base font-bold w-full max-w-[180px] bg-primary text-on-primary rounded-md h-11">
                     Book Now
                 </Button>
-                
+
                 <div className="flex items-center justify-center gap-1.5 mt-1 text-on-surface-variant">
                     {/* Using a small briefcase icon or emoji for the baggage indicator */}
                     <span className="text-xs opacity-70">💼</span>
