@@ -14,7 +14,8 @@ public class RouteValidator {
             "/eureka",
             "/api/cities",
             "/api/airports",
-            "/api/flight-instance/search"
+            "/api/flight-instance/search",
+            "/api/seats/flight/"
     );
 
     public Predicate<ServerHttpRequest> isSecured =
