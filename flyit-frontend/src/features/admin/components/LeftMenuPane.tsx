@@ -5,7 +5,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../../context/AuthContext';
 import { ROUTES } from '../../../routing/constants';
 import { useTheme } from '../../../hooks/useTheme';
-import { Moon, Sun } from 'lucide-react';
+import { Moon, Sun, X } from 'lucide-react';
 import FlyitLogo from '../../../components/ui/FlyitLogo';
 
 interface OptionType {
@@ -13,7 +13,12 @@ interface OptionType {
      icon: React.ReactNode;
      link: string
 }
-const LeftMenuPane = () => {
+
+interface LeftMenuPaneProps {
+     onClose?: () => void;
+}
+
+const LeftMenuPane: React.FC<LeftMenuPaneProps> = ({ onClose }) => {
      const { user } = useAuth();
      const { isDark, toggleTheme } = useTheme();
      const location = useLocation();
@@ -45,9 +50,17 @@ const LeftMenuPane = () => {
 
      return (
           <div className='flex flex-col p-3 h-full'>
-               <div className="flex items-center justify-between cursor-pointer mb-8 w-full" onClick={() => navigate('/')}>
-                    <FlyitLogo size="md" showTagline={true} />
-                    <Button className='rounded-md' variant='ghost'><LayoutSideContentLeft className="w-6 h-6 text-tertiary hover:text-primary cursor-pointer" /></Button>
+               <div className="flex items-center justify-between cursor-pointer mb-8 w-full">
+                    <div onClick={() => { navigate('/'); onClose?.(); }}>
+                         <FlyitLogo size="md" showTagline={true} />
+                    </div>
+                    <Button className='rounded-md' variant='ghost' onPress={() => onClose?.()}>
+                         {onClose ? (
+                              <X className="w-6 h-6 text-tertiary hover:text-primary cursor-pointer lg:hidden" />
+                         ) : (
+                              <LayoutSideContentLeft className="w-6 h-6 text-tertiary hover:text-primary cursor-pointer" />
+                         )}
+                    </Button>
                </div>
 
                {options.map((item) => {
@@ -56,7 +69,7 @@ const LeftMenuPane = () => {
                     return <Button
                          key={item.label} // Always add a key when mapping!
                          size='lg'
-                         onPress={() => navigate(item.link)}
+                         onPress={() => { navigate(item.link); onClose?.(); }}
                          variant={isActive ? 'primary' : "ghost"}
                          className={`rounded-md w-full my-1 justify-start gap-4 ${isActive ? "text-on-primary" : "text-tertiary"
                               } ${isActive ? "bg-primary" : null}`}
