@@ -9,7 +9,12 @@ createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider> {/* Wrap the App */}
       <App />
-      <Toaster position="top-right" />
+      <Toaster
+        position="top-right"
+        containerStyle={{
+          top: 72,
+        }}
+      />
     </AuthProvider>
   </StrictMode>,
 )

@@ -118,4 +118,12 @@
   --color-default-100: var(--color-surface-variant);
   --color-default-200: var(--color-outline-variant);
   --color-default-500: var(--color-on-surface-variant);
+
+  /* Spacing */
+  --spacing-margin-desktop: 48px;
+  --spacing-margin-mobile: 16px;
+  --spacing-stack-sm: 8px;
+  --spacing-stack-md: 16px;
+  --spacing-stack-lg: 32px;
+  --spacing-gutter: 24px;
 }

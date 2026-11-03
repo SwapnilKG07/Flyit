@@ -10,11 +10,27 @@ import { Button, Card, Checkbox, Typography } from '@heroui/react';
 import { SlidersHorizontal, PlaneTakeoff, RotateCcw, CalendarDays } from 'lucide-react';
 import toast from 'react-hot-toast';
 
+// Helper functions for timezone-safe local date manipulation (YYYY-MM-DD)
+const padZero = (n: number) => String(n).padStart(2, '0');
+const formatLocalDate = (d: Date): string =>
+  `${d.getFullYear()}-${padZero(d.getMonth() + 1)}-${padZero(d.getDate())}`;
+
+const parseLocalDate = (dateStr: string): Date => {
+  const parts = dateStr.split('-').map(Number);
+  if (parts.length === 3 && !isNaN(parts[0]) && !isNaN(parts[1]) && !isNaN(parts[2])) {
+    return new Date(parts[0], parts[1] - 1, parts[2]);
+  }
+  return new Date();
+};
+
 const SearchFlights: React.FC = () => {
   const [params, setParams] = useSearchParams();
   const departureAirportId = Number.parseInt(params.get("origin") ?? "1");
   const arrivalAirportId = Number.parseInt(params.get("destination") ?? "2");
-  const date = params.get("date") ?? new Date().toISOString().split('T')[0];
+  const rawDate = params.get("date");
+  const date = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+    ? rawDate
+    : formatLocalDate(new Date());
   const passengers = Math.max(1, Number.parseInt(params.get("passengers") ?? "1") || 1);
 
   // Search parameters derived from URL query string
@@ -31,21 +47,20 @@ const SearchFlights: React.FC = () => {
   const [selectedAirlines, setSelectedAirlines] = useState<string[]>([]);
   const [sortBy, setSortBy] = useState<FilterState['sortBy']>('none');
 
-  // Flexible Date Carousel: -3 to +3 days from currently searched date
+  // Flexible Date Carousel: -3 to +3 days from currently searched date (timezone safe)
   const dateStripOptions = useMemo(() => {
-    const currentDateObj = new Date(date);
+    const baseDate = parseLocalDate(date);
     const today = new Date();
     today.setHours(0, 0, 0, 0);
 
     const offsets = [-3, -2, -1, 0, 1, 2, 3];
     return offsets.map(offset => {
-      const d = new Date(currentDateObj);
-      d.setDate(d.getDate() + offset);
+      const d = new Date(baseDate.getFullYear(), baseDate.getMonth(), baseDate.getDate() + offset);
       d.setHours(0, 0, 0, 0);
 
       const isPast = d.getTime() < today.getTime();
-      const isSelected = offset === 0;
-      const dateString = d.toISOString().split('T')[0];
+      const dateString = formatLocalDate(d);
+      const isSelected = dateString === date;
 
       return {
         dateString,
@@ -58,6 +73,7 @@ const SearchFlights: React.FC = () => {
   }, [date]);
 
   const handleSelectCarouselDate = (newDateStr: string) => {
+    if (newDateStr === date) return;
     const newParams = new URLSearchParams(params);
     newParams.set("date", newDateStr);
     setParams(newParams);
@@ -146,9 +162,10 @@ const SearchFlights: React.FC = () => {
         onEditFilters={() => setIsFiltersDrawerOpen(true)}
       />
 
-      {/* Flexible Date Carousel Strip */}
-      <div className="w-full px-margin-mobile md:px-margin-desktop pt-6">
-        <div className="bg-surface border border-outline-variant/30 rounded-2xl p-2 shadow-2xs flex items-center gap-2 overflow-x-auto">
+      {/* Main Content Area */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+        {/* Flexible Date Carousel Strip */}
+        <div className="bg-surface border border-outline-variant/30 rounded-2xl p-2.5 shadow-xs flex items-center gap-2 overflow-x-auto">
           <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-outline uppercase tracking-wider shrink-0 border-r border-outline-variant/30 mr-1">
             <CalendarDays className="w-4 h-4 text-primary" />
             <span>Dates</span>
@@ -158,9 +175,9 @@ const SearchFlights: React.FC = () => {
               key={opt.dateString}
               type="button"
               onClick={() => !opt.isSelected && handleSelectCarouselDate(opt.dateString)}
-              className={`flex-1 min-w-[85px] sm:min-w-[105px] py-2 px-3 rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer ${
+              className={`flex-1 min-w-[88px] sm:min-w-[105px] py-2 px-3 rounded-xl flex flex-col items-center justify-center transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 opt.isSelected
-                  ? 'bg-primary text-on-primary font-bold shadow-xs scale-102'
+                  ? 'bg-primary text-on-primary font-bold shadow-xs scale-102 ring-1 ring-primary'
                   : 'bg-surface-variant/40 hover:bg-surface-variant text-foreground border border-outline-variant/20 hover:border-primary/40'
               }`}
             >
@@ -173,12 +190,9 @@ const SearchFlights: React.FC = () => {
             </button>
           ))}
         </div>
-      </div>
 
-      <div className="w-full px-margin-mobile md:px-margin-desktop pt-6">
-        
         {/* Results title and mobile filter button */}
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between">
           <div>
             <Typography type="h2" className="text-xl md:text-2xl font-bold text-foreground">
               Available Flights
@@ -362,7 +376,7 @@ const SearchFlights: React.FC = () => {
             ))}
           </div>
         </div>
-      </div>
+      </main>
 
       {/* Edit Filters Slide-out Drawer */}
       <EditFiltersDrawer

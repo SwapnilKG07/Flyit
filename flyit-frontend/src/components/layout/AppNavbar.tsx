@@ -19,14 +19,15 @@ const AppNavbar: React.FC = () => {
   const displayName = user?.user?.fullName?.trim() || user?.user?.email?.split('@')[0];
 
   return (
-    <nav className="h-16 w-full flex items-center justify-between px-3 sm:px-6 md:px-margin-desktop sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-outline-variant/30 shadow-sm">
-      {/* Brand Logo - Left Side */}
-      <div className="flex items-center cursor-pointer hover:opacity-90 transition-opacity shrink-0" onClick={() => navigate('/')}>
-        <FlyitLogo size="md" />
-      </div>
+    <nav className="h-16 w-full sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-outline-variant/30 shadow-xs">
+      <div className="max-w-7xl mx-auto h-full w-full flex items-center justify-between px-4 sm:px-6 lg:px-8">
+        {/* Brand Logo - Left Side */}
+        <div className="flex items-center cursor-pointer hover:opacity-90 transition-opacity shrink-0" onClick={() => navigate('/')}>
+          <FlyitLogo size="md" />
+        </div>
 
-      {/* Dynamic Right Side */}
-      <div className="flex justify-end items-center gap-1.5 sm:gap-2 md:gap-3">
+        {/* Dynamic Right Side */}
+        <div className="flex justify-end items-center gap-1.5 sm:gap-2 md:gap-2.5 shrink-0 flex-nowrap">
         <button
           onClick={toggleTheme}
           className="p-1.5 sm:p-2 rounded-full text-tertiary hover:bg-surface-variant transition-colors flex items-center justify-center cursor-pointer"
@@ -123,6 +124,7 @@ const AppNavbar: React.FC = () => {
             </Button>
           </>
         )}
+      </div>
       </div>
     </nav>
   )

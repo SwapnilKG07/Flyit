@@ -26,76 +26,79 @@ const DisplayCurrentSearchConfig: React.FC<DisplayCurrentSearchConfigProps> = ({
     const arrCode = arrAirport?.iataCode ?? 'PNQ';
 
     return (
-        <div className='w-full flex flex-col sm:flex-row items-center justify-between gap-4 px-margin-mobile md:px-margin-desktop py-3 border-b bg-surface sticky top-16 z-30 shadow-sm'>
-            {/* Left Side: Route, Date, Passengers */}
-            <div className='flex flex-row items-center flex-wrap gap-x-4 gap-y-2 justify-center sm:justify-start w-full sm:w-auto'>
-                
-                {/* Route */}
-                <div className='flex items-center gap-2.5'>
-                    <div className="flex flex-col items-center">
-                        <Typography type="h3" className="text-primary font-bold tracking-tight">
-                            {depCode}
-                        </Typography>
-                        {depAirport?.city?.name && (
-                            <span className="text-[11px] text-outline -mt-1 font-medium">{depAirport.city.name}</span>
-                        )}
+        <div className='w-full border-b border-outline-variant/30 bg-surface/95 backdrop-blur-md sticky top-16 z-30 shadow-xs'>
+            <div className='max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row items-center justify-between gap-4'>
+                {/* Left Side: Route, Date, Passengers */}
+                <div className='flex flex-row items-center flex-wrap gap-x-4 gap-y-2 justify-center sm:justify-start w-full sm:w-auto'>
+                    
+                    {/* Route */}
+                    <div className='flex items-center gap-2.5'>
+                        <div className="flex flex-col items-center">
+                            <Typography type="h3" className="text-primary font-bold tracking-tight">
+                                {depCode}
+                            </Typography>
+                            {depAirport?.city?.name && (
+                                <span className="text-[11px] text-outline -mt-1 font-medium">{depAirport.city.name}</span>
+                            )}
+                        </div>
+                        
+                        <ArrowRightArrowLeft className="text-outline-variant w-4 h-4 mx-1" />
+                        
+                        <div className="flex flex-col items-center">
+                            <Typography type="h3" className="text-primary font-bold tracking-tight">
+                                {arrCode}
+                            </Typography>
+                            {arrAirport?.city?.name && (
+                                <span className="text-[11px] text-outline -mt-1 font-medium">{arrAirport.city.name}</span>
+                            )}
+                        </div>
                     </div>
                     
-                    <ArrowRightArrowLeft className="text-outline-variant w-4 h-4 mx-1" />
+                    {/* Separator */}
+                    <div className="hidden sm:block h-6 w-px bg-outline-variant/40"></div>
                     
-                    <div className="flex flex-col items-center">
-                        <Typography type="h3" className="text-primary font-bold tracking-tight">
-                            {arrCode}
+                    {/* Date */}
+                    <div className="flex items-center gap-2">
+                        <Calendar className="text-primary w-4 h-4" />
+                        <Typography type="body" className="text-on-surface text-sm font-semibold whitespace-nowrap">
+                            {(() => {
+                                if (!data.date) return '';
+                                const parts = data.date.split('-').map(Number);
+                                const d = parts.length === 3 ? new Date(parts[0], parts[1] - 1, parts[2]) : new Date(data.date);
+                                const day = d.getDate();
+                                const month = d.toLocaleString('en-US', { month: 'short' }); 
+                                const weekday = d.toLocaleString('en-US', { weekday: 'short' }); 
+                                return `${weekday}, ${day} ${month}`;
+                            })()}
                         </Typography>
-                        {arrAirport?.city?.name && (
-                            <span className="text-[11px] text-outline -mt-1 font-medium">{arrAirport.city.name}</span>
-                        )}
+                    </div>
+
+                    {/* Separator */}
+                    <div className="hidden sm:block h-6 w-px bg-outline-variant/40"></div>
+
+                    {/* Passengers */}
+                    <div className="flex items-center gap-1.5 text-on-surface font-semibold text-sm whitespace-nowrap">
+                        <Users className="w-4 h-4 text-primary" />
+                        <span>{passengers} {passengers === 1 ? 'Passenger' : 'Passengers'}</span>
                     </div>
                 </div>
-                
-                {/* Separator */}
-                <div className="hidden sm:block h-6 w-px bg-outline-variant opacity-50"></div>
-                
-                {/* Date */}
-                <div className="flex items-center gap-2">
-                    <Calendar className="text-outline w-4 h-4" />
-                    <Typography type="body" className="text-on-surface-variant text-sm font-medium whitespace-nowrap">
-                        {(() => {
-                            if (!data.date) return ''; // Fallback if date is missing
-                            const d = new Date(data.date);
-                            const day = d.getDate();
-                            const month = d.toLocaleString('en-US', { month: 'short' }); 
-                            const weekday = d.toLocaleString('en-US', { weekday: 'short' }); 
-                            return `${weekday}, ${day} ${month}`;
-                        })()}
-                    </Typography>
+
+                {/* Right Side: Edit Filters Button */}
+                <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
+                    <Button
+                        variant='secondary'
+                        className="rounded-lg font-semibold w-full sm:w-auto bg-surface-variant hover:bg-outline-variant/40 text-foreground flex items-center justify-center gap-2 px-4 h-9 border border-outline-variant/30 shadow-xs cursor-pointer"
+                        onPress={onEditFilters}
+                    >
+                        <SlidersHorizontal className="w-4 h-4 text-primary" />
+                        <span>Edit Filters</span>
+                        {activeFiltersCount > 0 && (
+                            <span className="bg-primary text-on-primary text-xs px-1.5 py-0.5 rounded-full font-bold">
+                                {activeFiltersCount}
+                            </span>
+                        )}
+                    </Button>
                 </div>
-
-                {/* Separator */}
-                <div className="hidden sm:block h-6 w-px bg-outline-variant opacity-50"></div>
-
-                {/* Passengers */}
-                <div className="flex items-center gap-1.5 text-on-surface-variant font-medium text-sm whitespace-nowrap">
-                    <Users className="w-4 h-4 text-outline" />
-                    <span>{passengers} {passengers === 1 ? 'Passenger' : 'Passengers'}</span>
-                </div>
-            </div>
-
-            {/* Right Side: Edit Filters Button */}
-            <div className="flex items-center gap-2 w-full sm:w-auto justify-end">
-                <Button
-                    variant='secondary'
-                    className="rounded-md font-medium w-full sm:w-auto bg-surface-variant hover:bg-outline-variant/30 text-foreground flex items-center justify-center gap-2 px-4 h-10 border border-outline-variant/30 shadow-xs cursor-pointer"
-                    onPress={onEditFilters}
-                >
-                    <SlidersHorizontal className="w-4 h-4 text-primary" />
-                    <span>Edit Filters</span>
-                    {activeFiltersCount > 0 && (
-                        <span className="bg-primary text-on-primary text-xs px-1.5 py-0.5 rounded-full font-bold">
-                            {activeFiltersCount}
-                        </span>
-                    )}
-                </Button>
             </div>
         </div>
     );
