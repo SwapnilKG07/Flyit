@@ -31,7 +31,11 @@ public class Booking {
 
     private String seatClass;
     private Double totalPrice;
-    private String status; // e.g., "CONFIRMED"
+    private String status; // e.g., "CONFIRMED", "CANCELLED"
+
+    private String paymentMethod; // e.g., "SANDBOX", "CARD", "UPI", "STRIPE"
+    private String paymentTransactionId; // e.g., "TXN_..."
+    private String paymentStatus; // e.g., "SUCCESS", "REFUNDED", "FAILED"
 
     // Cascade = ALL means saving a Booking automatically saves all its Passengers!
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, fetch = FetchType.EAGER)

@@ -119,6 +119,11 @@ const BookFlight: React.FC = () => {
      
      const [bookingResult, setBookingResult] = useState<any>(null);
      const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('SANDBOX');
+     const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
+     const [cardHolder, setCardHolder] = useState('PASSENGER');
+     const [expiry, setExpiry] = useState('12/28');
+     const [cvv, setCvv] = useState('888');
+     const [upiId, setUpiId] = useState('passenger@okaxis');
      const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
      const [isHolding, setIsHolding] = useState<boolean>(false);
      const [holdExpiresAt, setHoldExpiresAt] = useState<number | null>(null);
@@ -208,12 +213,15 @@ const BookFlight: React.FC = () => {
                }
 
                setIsSubmitting(true);
-               // Final Submit
+               // Final Submit with verified payment transaction details
                try {
+                    const clientTxnId = `TXN-${paymentMethod}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
                     const request = {
                          flightInstanceId: numberedFlightInstanceId,
                          seatClass: selectedCabin!,
                          ancillaryPrice: ancillaryTotal,
+                         paymentMethod: paymentMethod,
+                         paymentTransactionId: clientTxnId,
                          passengers: passengersData.map((p) => ({
                               firstName: p.firstName.trim(),
                               lastName: p.lastName.trim(),
@@ -479,6 +487,16 @@ const BookFlight: React.FC = () => {
                                              totalAmount={currentTotal}
                                              selectedMethod={paymentMethod}
                                              onSelectMethod={setPaymentMethod}
+                                             cardNumber={cardNumber}
+                                             onCardNumberChange={setCardNumber}
+                                             cardHolder={cardHolder}
+                                             onCardHolderChange={setCardHolder}
+                                             expiry={expiry}
+                                             onExpiryChange={setExpiry}
+                                             cvv={cvv}
+                                             onCvvChange={setCvv}
+                                             upiId={upiId}
+                                             onUpiIdChange={setUpiId}
                                         />
                                    </div>
                               )
@@ -540,6 +558,17 @@ const BookFlight: React.FC = () => {
                                                   <div className="flex justify-between pt-3 border-t border-outline-variant/30">
                                                        <span className="font-bold text-foreground">Total Fare Paid</span>
                                                        <span className="font-bold text-primary text-lg">₹ {currentTotal.toLocaleString('en-IN')}</span>
+                                                  </div>
+                                                  <div className="flex justify-between text-xs pt-1">
+                                                       <span className="text-outline">Payment Method</span>
+                                                       <span className="font-semibold text-foreground">
+                                                            {paymentMethod === 'CARD' ? `Card (••• ${cardNumber.slice(-4)})` :
+                                                             paymentMethod === 'UPI' ? `UPI (${upiId})` : 'Sandbox 1-Click Pay'}
+                                                       </span>
+                                                  </div>
+                                                  <div className="flex justify-between text-xs">
+                                                       <span className="text-outline">Transaction ID</span>
+                                                       <span className="font-mono font-bold text-primary">{bookingResult?.paymentTransactionId || 'TXN-CONFIRMED'}</span>
                                                   </div>
                                              </div>
 

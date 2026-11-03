@@ -24,4 +24,7 @@ public class BookingRequest {
     private List<PassengerRequest> passengers;
 
     private Double ancillaryPrice;
+
+    private String paymentMethod; // e.g. "SANDBOX", "CARD", "UPI", "STRIPE"
+    private String paymentTransactionId; // Reference or transaction ID
 }

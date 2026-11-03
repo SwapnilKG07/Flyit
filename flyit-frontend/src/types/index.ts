@@ -344,6 +344,8 @@ export interface BookingRequest {
     seatClass: "ECONOMY" | "BUSINESS" | "FIRST";
     passengers: PassengerRequest[];
     ancillaryPrice?: number;
+    paymentMethod?: string;
+    paymentTransactionId?: string;
 }
 
 export interface PassengerResponse {
@@ -366,6 +368,9 @@ export interface BookingResponse {
     seatClass: "ECONOMY" | "BUSINESS" | "FIRST";
     totalPrice: number;
     status: string;
+    paymentMethod?: string;
+    paymentTransactionId?: string;
+    paymentStatus?: string;
     passengers: PassengerResponse[];
     flightInstance?: FlightInstanceResponse;
 }

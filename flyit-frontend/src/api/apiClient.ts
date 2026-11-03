@@ -31,7 +31,7 @@ apiClient.interceptors.response.use(
             // Token is expired or invalid
             localStorage.removeItem('jwt_token');
             localStorage.removeItem('auth_user');
-            
+
             const currentPath = window.location.pathname + window.location.search;
             if (currentPath && !currentPath.startsWith('/login') && !currentPath.startsWith('/signup')) {
                 window.location.href = `/login?redirect=${encodeURIComponent(currentPath)}`;

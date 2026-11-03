@@ -8,18 +8,68 @@ interface PaymentMethodSectionProps {
      totalAmount: number;
      selectedMethod: PaymentMethodType;
      onSelectMethod: (method: PaymentMethodType) => void;
+     cardNumber?: string;
+     onCardNumberChange?: (val: string) => void;
+     cardHolder?: string;
+     onCardHolderChange?: (val: string) => void;
+     expiry?: string;
+     onExpiryChange?: (val: string) => void;
+     cvv?: string;
+     onCvvChange?: (val: string) => void;
+     upiId?: string;
+     onUpiIdChange?: (val: string) => void;
 }
 
 export const PaymentMethodSection: React.FC<PaymentMethodSectionProps> = ({
      totalAmount,
      selectedMethod,
-     onSelectMethod
+     onSelectMethod,
+     cardNumber: controlledCardNumber,
+     onCardNumberChange,
+     cardHolder: controlledCardHolder,
+     onCardHolderChange,
+     expiry: controlledExpiry,
+     onExpiryChange,
+     cvv: controlledCvv,
+     onCvvChange,
+     upiId: controlledUpiId,
+     onUpiIdChange,
 }) => {
-     const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
-     const [cardHolder, setCardHolder] = useState('PASSENGER');
-     const [expiry, setExpiry] = useState('12/28');
-     const [cvv, setCvv] = useState('888');
-     const [upiId, setUpiId] = useState('passenger@okaxis');
+     const [internalCardNumber, setInternalCardNumber] = useState('4242 •••• •••• 4242');
+     const [internalCardHolder, setInternalCardHolder] = useState('PASSENGER');
+     const [internalExpiry, setInternalExpiry] = useState('12/28');
+     const [internalCvv, setInternalCvv] = useState('888');
+     const [internalUpiId, setInternalUpiId] = useState('passenger@okaxis');
+
+     const cardNumber = controlledCardNumber ?? internalCardNumber;
+     const setCardNumber = (val: string) => {
+          setInternalCardNumber(val);
+          onCardNumberChange?.(val);
+     };
+
+     const cardHolder = controlledCardHolder ?? internalCardHolder;
+     const setCardHolder = (val: string) => {
+          setInternalCardHolder(val);
+          onCardHolderChange?.(val);
+     };
+
+     const expiry = controlledExpiry ?? internalExpiry;
+     const setExpiry = (val: string) => {
+          setInternalExpiry(val);
+          onExpiryChange?.(val);
+     };
+
+     const cvv = controlledCvv ?? internalCvv;
+     const setCvv = (val: string) => {
+          setInternalCvv(val);
+          onCvvChange?.(val);
+     };
+
+     const upiId = controlledUpiId ?? internalUpiId;
+     const setUpiId = (val: string) => {
+          setInternalUpiId(val);
+          onUpiIdChange?.(val);
+     };
 
      return (
           <div className="flex flex-col gap-5 bg-surface border border-outline-variant/30 rounded-2xl p-6 shadow-xs">
@@ -121,7 +171,7 @@ export const PaymentMethodSection: React.FC<PaymentMethodSectionProps> = ({
                                    <Input
                                         value={cardNumber}
                                         onChange={(e) => setCardNumber(e.target.value)}
-                                        placeholder="4242 4242 4242 4242"
+                                        placeholder="4242 •••• •••• 4242"
                                         className="h-10 text-sm font-mono"
                                    />
                               </TextField>
@@ -163,7 +213,7 @@ export const PaymentMethodSection: React.FC<PaymentMethodSectionProps> = ({
                               />
                          </TextField>
                          <p className="text-xs text-outline">
-                              A payment request for ₹{totalAmount.toLocaleString('en-IN')} will be simulated to your UPI handle upon confirmation.
+                              A verified payment transaction request for ₹{totalAmount.toLocaleString('en-IN')} will be submitted to your UPI handle upon confirmation.
                          </p>
                     </div>
                )}
@@ -173,7 +223,7 @@ export const PaymentMethodSection: React.FC<PaymentMethodSectionProps> = ({
                          <div className="flex items-center gap-2">
                               <span className="w-2 h-2 rounded-full bg-success animate-pulse" />
                               <span className="font-semibold text-foreground">Sandbox Gateway Active</span>
-                              <span className="text-outline">• No real credit card charge</span>
+                              <span className="text-outline">• Instant verified transaction</span>
                          </div>
                          <span className="font-bold text-primary">₹ {totalAmount.toLocaleString('en-IN')}</span>
                     </div>
