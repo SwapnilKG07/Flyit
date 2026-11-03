@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import type { FlightSeatResponse, PassengerRequest } from '../../types';
@@ -13,7 +13,7 @@ import PaymentMethodSection, { type PaymentMethodType } from '../../features/boo
 import { useAuth } from '../../context/AuthContext';
 import { bookingApi } from '../../api/bookingApi';
 import { SeatHoldTimer } from '../../features/booking/components/SeatHoldTimer';
-
+import { getFlightPricing } from '../../utils/pricingUtils';
 
 const BookFlight: React.FC = () => {
      const { flightInstanceId } = useParams();
@@ -21,11 +21,12 @@ const BookFlight: React.FC = () => {
      const navigate = useNavigate();
      const { isAuthenticated } = useAuth();
      const passengers = Math.max(1, parseInt(searchParams.get('passengers') || '1') || 1);
-     const numberedFlightInstanceId = Number.parseInt(flightInstanceId ?? '')
+     const numberedFlightInstanceId = Number.parseInt(flightInstanceId ?? '');
 
      const [selectedCabin, setSelectedCabin] = useState<"ECONOMY" | "BUSINESS" | "FIRST" | null>(null);
-     const [selectedSeats, setSelectedSeats] = useState<FlightSeatResponse[]>([]);
-     // 1 = Cabin & Seats, 2 = Passengers, 3 = Review & Pay
+     const [activePassengerIndex, setActivePassengerIndex] = useState<number>(0);
+     
+     // 1 = Cabin, 2 = Passengers, 3 = Seats, 4 = Review & Pay, 6 = Success
      const [currentStep, setCurrentStep] = useState<number>(1);
 
      const [passengersData, setPassengersData] = useState<PassengerRequest[]>(Array.from({ length: passengers }).map(() => ({
@@ -41,26 +42,51 @@ const BookFlight: React.FC = () => {
           setPassengersData(updated);
      };
 
-     const handleSelectSeat = (seat: FlightSeatResponse) => {
-          // If already selected, remove it
-          if (selectedSeats.find(s => s.id === seat.id)) {
-               setSelectedSeats(selectedSeats.filter(s => s.id !== seat.id));
-               return;
-          }
+     // Dynamically derive selected seats from passengersData
+     const selectedSeats = useMemo(() => {
+          if (!seatMap) return [];
+          return passengersData
+               .map(p => seatMap.find(s => s.id === p.seatId))
+               .filter((s): s is FlightSeatResponse => Boolean(s));
+     }, [passengersData, seatMap]);
 
-          // If they reached the max passenger count
-          if (selectedSeats.length >= passengers) {
-               toast.error(`You can only select ${passengers} seat(s).`);
-               return;
-          }
+     const handleAssignSeatToPassenger = (passengerIndex: number, seat: FlightSeatResponse) => {
+          const updated = [...passengersData];
 
-          // Otherwise add it
-          setSelectedSeats([...selectedSeats, seat]);
+          // If this seat was already assigned to another passenger in this booking, clear that passenger's seat
+          updated.forEach((p, idx) => {
+               if (idx !== passengerIndex && p.seatId === seat.id) {
+                    updated[idx] = { ...p, seatId: 0, seatCode: undefined };
+               }
+          });
+
+          updated[passengerIndex] = {
+               ...updated[passengerIndex],
+               seatId: seat.id,
+               seatCode: seat.seatCode
+          };
+          setPassengersData(updated);
+
+          // Auto-advance to next unassigned passenger if any
+          const nextUnassignedIndex = updated.findIndex((p, idx) => idx !== passengerIndex && (!p.seatId || p.seatId <= 0));
+          if (nextUnassignedIndex !== -1) {
+               setActivePassengerIndex(nextUnassignedIndex);
+          }
+     };
+
+     const handleRemoveSeatFromPassenger = (passengerIndex: number) => {
+          const updated = [...passengersData];
+          updated[passengerIndex] = {
+               ...updated[passengerIndex],
+               seatId: 0,
+               seatCode: undefined
+          };
+          setPassengersData(updated);
      };
 
      const isCurrentStepCompleted = (): boolean => {
-          if (currentStep == 1) return !!selectedCabin;
-          if (currentStep == 2) {
+          if (currentStep === 1) return !!selectedCabin;
+          if (currentStep === 2) {
                // All passengers must have first name, last name, and age filled out
                return passengersData.every(p => 
                     p.firstName.trim() !== '' && 
@@ -69,10 +95,12 @@ const BookFlight: React.FC = () => {
                     !!p.gender
                );
           }
-          if (currentStep == 3) return selectedSeats.length == passengers;
-          if (currentStep == 4) return true; // Review & Pay is always complete
+          if (currentStep === 3) {
+               return passengersData.length > 0 && passengersData.every(p => p.seatId && p.seatId > 0);
+          }
+          if (currentStep === 4) return true; // Review & Pay is always complete
           return false;
-     }
+     };
      
      const [bookingResult, setBookingResult] = useState<any>(null);
      const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('SANDBOX');
@@ -110,7 +138,8 @@ const BookFlight: React.FC = () => {
                     });
                     setHoldExpiresAt(null);
                }
-               setSelectedSeats([]); // Clear seats whenever navigating back to class selection
+               // Clear seats whenever navigating back to class selection
+               setPassengersData(prev => prev.map(p => ({ ...p, seatId: 0, seatCode: undefined })));
           }
 
           // Transitioning from Seat Selection (Step 3) to Review Your Trip (Step 4): Lock seats in Redis!
@@ -157,10 +186,14 @@ const BookFlight: React.FC = () => {
                     const request = {
                          flightInstanceId: numberedFlightInstanceId,
                          seatClass: selectedCabin!,
-                         passengers: passengersData.map((p, index) => ({
-                              ...p,
-                              seatId: selectedSeats[index].id,
-                              seatCode: selectedSeats[index].seatCode
+                         passengers: passengersData.map((p) => ({
+                              firstName: p.firstName.trim(),
+                              lastName: p.lastName.trim(),
+                              gender: p.gender,
+                              age: Number(p.age),
+                              documentNumber: p.documentNumber ? p.documentNumber.trim() : undefined,
+                              seatId: p.seatId!,
+                              seatCode: p.seatCode
                          }))
                     };
                     const res = await bookingApi.confirmBooking(request);
@@ -232,42 +265,66 @@ const BookFlight: React.FC = () => {
           );
      }
 
+     const pricing = getFlightPricing(instance);
+     const currentTotal = selectedCabin ? passengers * (
+          selectedCabin === 'FIRST' ? pricing.firstClassPrice :
+          selectedCabin === 'BUSINESS' ? pricing.businessPrice :
+          pricing.economyPrice
+     ) : 0;
+
      return (
           <div className="min-h-screen bg-background pb-24">
                <AppNavbar />
                <div className='flex flex-col lg:flex-row gap-6 lg:gap-8 w-full px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4'>
-                    {/* two sections on phone screen it should not be stickey innstead should be at last*/}
-                    {/* left */}
+                    {/* Left content area */}
                     <div className="flex-1 min-w-0">
                          {
-                              currentStep == 1 &&
-                              <CabinSelection
-                                   firstClassPrice={instance?.firstClassPrice}
-                                   selectedCabin={selectedCabin}
-                                   businessPrice={instance?.businessPrice}
-                                   economyPrice={instance?.economyPrice}
-                                   onSelectCabin={(c) => {
-                                        setSelectedSeats([]); // Always clear seats when changing or selecting cabin
-                                        setSelectedCabin(c);
-                                   }}
-                              />
+                              currentStep === 1 && (
+                                   <CabinSelection
+                                        economyPrice={pricing.economyPrice}
+                                        businessPrice={pricing.businessPrice}
+                                        firstClassPrice={pricing.firstClassPrice}
+                                        baseEconomyPrice={pricing.baseEconomyPrice}
+                                        baseBusinessPrice={pricing.baseBusinessPrice}
+                                        baseFirstClassPrice={pricing.baseFirstClassPrice}
+                                        isSurgeActive={pricing.isSurgeActive}
+                                        surgeReason={pricing.surgeReason}
+                                        selectedCabin={selectedCabin}
+                                        onSelectCabin={(c) => {
+                                             setPassengersData(prev => prev.map(p => ({ ...p, seatId: 0, seatCode: undefined })));
+                                             setSelectedCabin(c);
+                                        }}
+                                   />
+                              )
                          }
                          {
-                              currentStep == 2 &&
-                              <PassengerDetails 
-                                   passengers={passengersData} 
-                                   onPassengerChange={handlePassengerChange} 
-                              />
+                              currentStep === 2 && (
+                                   <PassengerDetails 
+                                        passengers={passengersData} 
+                                        onPassengerChange={handlePassengerChange} 
+                                   />
+                              )
                          }
                          {
-                              currentStep == 3 && <SeatSelection isLoading={loadingSeats} seats={seatMap ?? []} selectedCabin={selectedCabin} onSelectSeat={handleSelectSeat} selectedSeats={selectedSeats} />
+                              currentStep === 3 && (
+                                   <SeatSelection 
+                                        isLoading={loadingSeats} 
+                                        seats={seatMap ?? []} 
+                                        selectedCabin={selectedCabin} 
+                                        passengers={passengersData}
+                                        activePassengerIndex={activePassengerIndex}
+                                        onSetActivePassengerIndex={setActivePassengerIndex}
+                                        onAssignSeatToPassenger={handleAssignSeatToPassenger}
+                                        onRemoveSeatFromPassenger={handleRemoveSeatFromPassenger}
+                                   />
+                              )
                          }
                          {
-                              currentStep == 4 && (
+                              currentStep === 4 && (
                                    <div className="flex flex-col gap-6 w-full">
                                         <div>
                                              <h1 className="text-3xl font-bold">Review Your Trip</h1>
-                                             <p className="text-outline">Please review your selections before completing the booking.</p>
+                                             <p className="text-outline">Please review your passenger details and seat assignments before completing the booking.</p>
                                         </div>
 
                                         {holdExpiresAt && (
@@ -302,7 +359,7 @@ const BookFlight: React.FC = () => {
                                         {/* Flight Details Card */}
                                         <FlightsDisplayCard data={instance} hideBookingAction={true} />
 
-                                        {/* Passenger Details Cards */}
+                                        {/* Passenger Details Cards with Explicit Seat Assignments */}
                                         <div className="flex flex-col gap-4">
                                              {passengersData.map((p, i) => (
                                                   <div key={i} className="flex flex-col p-6 bg-surface border border-outline-variant/30 rounded-xl shadow-sm">
@@ -317,8 +374,8 @@ const BookFlight: React.FC = () => {
                                                                  {p.documentNumber && <p className="text-sm text-outline">ID: {p.documentNumber}</p>}
                                                             </div>
                                                             <div className="text-right">
-                                                                 <p className="text-xs text-outline mb-1">Selected Seat</p>
-                                                                 <p className="font-bold text-primary text-2xl">{selectedSeats[i]?.seatCode}</p>
+                                                                 <p className="text-xs text-outline mb-1">Assigned Seat</p>
+                                                                 <p className="font-bold text-primary text-2xl font-mono">{p.seatCode || 'Not Assigned'}</p>
                                                                  <p className="text-xs font-bold text-outline-variant uppercase bg-outline-variant/10 px-2 py-1 rounded-md mt-2 inline-block">
                                                                       {selectedCabin}
                                                                  </p>
@@ -328,9 +385,9 @@ const BookFlight: React.FC = () => {
                                              ))}
                                         </div>
 
-                                        {/* Payment Method Simulator */}
+                                        {/* Payment Method Section */}
                                         <PaymentMethodSection
-                                             totalAmount={(selectedCabin ? passengers * (selectedCabin === 'FIRST' ? (instance?.firstClassPrice || 0) : selectedCabin === 'BUSINESS' ? (instance?.businessPrice || 0) : (instance?.economyPrice || 0)) : 0)}
+                                             totalAmount={currentTotal}
                                              selectedMethod={paymentMethod}
                                              onSelectMethod={setPaymentMethod}
                                         />
@@ -338,58 +395,66 @@ const BookFlight: React.FC = () => {
                               )
                          }
                          {
-                              currentStep == 6 && (
+                              currentStep === 6 && (
                                    <div className="flex flex-col items-center justify-center py-10 text-center print:py-0 w-full max-w-2xl mx-auto">
                                         <div className="w-16 h-16 bg-success/20 text-success rounded-2xl flex items-center justify-center mb-6 print:hidden">
                                              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
                                         </div>
                                         
                                         <h1 className="text-3xl font-bold mb-2 print:hidden text-foreground">Booking Confirmed!</h1>
-                                        <p className="text-outline-variant text-sm max-w-md mx-auto mb-8 print:hidden">
-                                             Your flight from {instance.departureAirport.city.name} to {instance.arrivalAirport.city.name} is successfully booked. An email confirmation has been sent to your registered address.
-                                        </p>
+                                        <p className="text-outline mb-8 print:hidden">Thank you for flying with Flyit. Your reservation has been booked.</p>
 
-                                        {/* The Ticket Card */}
-                                        <div id="ticket-card" className="w-full bg-surface border border-outline-variant/30 rounded-2xl shadow-sm text-left mb-6 overflow-hidden print:border-none print:shadow-none print:w-full">
-                                             <div className="p-6">
-                                                  <div className="flex justify-between items-start mb-6 border-b border-outline-variant/30 pb-6">
-                                                       <div>
-                                                            <p className="text-xs font-bold text-outline uppercase tracking-wider mb-1">Booking Reference</p>
-                                                            <div className="flex items-center gap-2">
-                                                                 <span className="text-2xl font-bold tracking-widest text-foreground">{bookingResult?.bookingReference || 'N/A'}</span>
-                                                                 <button className="text-primary hover:bg-primary/10 p-1 rounded print:hidden" onClick={() => { navigator.clipboard.writeText(bookingResult?.bookingReference || ''); }}>
-                                                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-                                                                 </button>
+                                        <div className="w-full bg-surface border border-outline-variant/30 rounded-2xl p-6 mb-8 text-left shadow-sm">
+                                             <div className="flex justify-between items-center pb-4 border-b border-outline-variant/30 mb-4">
+                                                  <div>
+                                                       <p className="text-xs text-outline">Booking Reference (PNR)</p>
+                                                       <p className="text-2xl font-bold text-primary font-mono">{bookingResult?.bookingReference || 'N/A'}</p>
+                                                  </div>
+                                                  <div className="text-right">
+                                                       <p className="text-xs text-outline">Status</p>
+                                                       <span className="inline-block px-3 py-1 bg-success/20 text-success rounded-full text-xs font-bold uppercase tracking-wider">
+                                                            {bookingResult?.status || 'CONFIRMED'}
+                                                       </span>
+                                                  </div>
+                                             </div>
+
+                                             <div className="flex flex-col gap-3 py-2">
+                                                  <div className="flex justify-between">
+                                                       <span className="text-outline text-sm">Flight</span>
+                                                       <span className="font-semibold text-sm">{instance.flightNumber} ({instance.airlineName})</span>
+                                                  </div>
+                                                  <div className="flex justify-between">
+                                                       <span className="text-outline text-sm">Route</span>
+                                                       <span className="font-semibold text-sm">{instance.departureAirport.iataCode} ➔ {instance.arrivalAirport.iataCode}</span>
+                                                  </div>
+                                                  <div className="flex justify-between">
+                                                       <span className="text-outline text-sm">Cabin Class</span>
+                                                       <span className="font-semibold text-sm">{selectedCabin}</span>
+                                                  </div>
+                                                  <div className="flex justify-between">
+                                                       <span className="text-outline text-sm">Total Passengers</span>
+                                                       <span className="font-semibold text-sm">{passengersData.length} Passenger{passengersData.length > 1 ? 's' : ''}</span>
+                                                  </div>
+                                                  <div className="flex justify-between">
+                                                       <span className="text-outline text-sm">Seats Assigned</span>
+                                                       <span className="font-semibold font-mono text-primary text-sm">{selectedSeats.map(s => s.seatCode).join(', ')}</span>
+                                                  </div>
+                                                  <div className="flex justify-between pt-3 border-t border-outline-variant/30">
+                                                       <span className="font-bold text-foreground">Total Fare Paid</span>
+                                                       <span className="font-bold text-primary text-lg">₹ {currentTotal.toLocaleString('en-IN')}</span>
+                                                  </div>
+                                             </div>
+
+                                             {/* Passenger Seat Mapping in Confirmation */}
+                                             <div className="mt-4 pt-4 border-t border-outline-variant/30">
+                                                  <p className="text-xs font-bold uppercase tracking-wider text-outline mb-2">Confirmed Passenger Seats</p>
+                                                  <div className="flex flex-col gap-1.5">
+                                                       {passengersData.map((p, idx) => (
+                                                            <div key={idx} className="flex justify-between items-center text-xs bg-surface-variant/40 px-3 py-1.5 rounded-lg">
+                                                                 <span className="font-medium text-foreground">{p.firstName} {p.lastName}</span>
+                                                                 <span className="font-mono font-bold text-primary bg-primary/10 px-2 py-0.5 rounded">Seat {p.seatCode}</span>
                                                             </div>
-                                                       </div>
-                                                       <div className="text-right">
-                                                            <p className="text-xs font-bold text-outline uppercase tracking-wider mb-1">Passenger</p>
-                                                            <p className="text-lg font-bold text-foreground">
-                                                                 {passengersData.length > 1 ? `${passengersData[0].firstName} ${passengersData[0].lastName} +${passengersData.length - 1}` : `${passengersData[0].firstName} ${passengersData[0].lastName}`}
-                                                            </p>
-                                                       </div>
-                                                  </div>
-
-                                                  <div className="flex justify-between items-center mb-6">
-                                                       <div className="flex items-center gap-3">
-                                                            <span className="text-2xl font-bold">{instance.departureAirport.iataCode}</span>
-                                                            <svg className="w-5 h-5 text-outline-variant rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
-                                                            <span className="text-2xl font-bold">{instance.arrivalAirport.iataCode}</span>
-                                                       </div>
-                                                       <div className="bg-primary/10 text-primary font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">
-                                                            {selectedCabin}
-                                                       </div>
-                                                  </div>
-
-                                                  <div className="flex justify-between items-end">
-                                                       <div>
-                                                            <p className="text-xs text-outline mb-1">Date</p>
-                                                            <p className="font-semibold">{new Date(instance.departureDateTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
-                                                       </div>
-                                                       <div className="text-right">
-                                                            <p className="text-xs text-outline mb-1">Seat(s)</p>
-                                                            <p className="font-semibold">{selectedSeats.map(s => s.seatCode).join(', ')}</p>
-                                                       </div>
+                                                       ))}
                                                   </div>
                                              </div>
                                         </div>
@@ -397,16 +462,16 @@ const BookFlight: React.FC = () => {
                                         <div className="flex flex-col sm:flex-row gap-4 w-full print:hidden">
                                              <button 
                                                   onClick={() => window.print()}
-                                                  className="flex-1 bg-foreground text-background hover:bg-foreground/90 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                                                  className="flex-1 bg-foreground text-background hover:bg-foreground/90 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                                              >
                                                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-                                                  Download E-Ticket
+                                                  Print / Download Receipt
                                              </button>
                                              <button 
-                                                  className="flex-1 bg-surface border border-outline-variant/40 hover:bg-surface-variant/50 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                                                  onClick={() => navigate('/my-bookings')}
+                                                  className="flex-1 bg-surface border border-outline-variant/40 hover:bg-surface-variant/50 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                                              >
-                                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
-                                                  Add to Wallet
+                                                  Go to My Bookings
                                              </button>
                                         </div>
 
@@ -428,13 +493,7 @@ const BookFlight: React.FC = () => {
                               <div className="w-full lg:w-[380px] shrink-0">
                                    <BookingSummarySidebar
                                         flightInstance={instance}
-                                        currentTotal={
-                                             selectedCabin ? passengers * (
-                                                  selectedCabin === 'FIRST' ? (instance?.firstClassPrice || 0) :
-                                                       selectedCabin === 'BUSINESS' ? (instance?.businessPrice || 0) :
-                                                            (instance?.economyPrice || 0)
-                                             ) : 0
-                                        }
+                                        currentTotal={currentTotal}
                                         selectedSeats={selectedSeats}
                                         maxPassengers={passengers}
                                         currentStep={currentStep}
@@ -458,7 +517,7 @@ const BookFlight: React.FC = () => {
                                              )}
                                         </div>
                                         <span className="text-xl font-bold text-primary">
-                                             {selectedCabin ? `₹ ${(passengers * (selectedCabin === 'FIRST' ? (instance?.firstClassPrice || 0) : selectedCabin === 'BUSINESS' ? (instance?.businessPrice || 0) : (instance?.economyPrice || 0))).toLocaleString('en-IN')}` : 'Select Class'}
+                                             {selectedCabin ? `₹ ${currentTotal.toLocaleString('en-IN')}` : 'Select Class'}
                                         </span>
                                    </div>
                                    <button
@@ -473,7 +532,7 @@ const BookFlight: React.FC = () => {
                          </>
                     )}
                </div>
-          </div >
+          </div>
      );
 };
 

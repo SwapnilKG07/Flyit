@@ -1,21 +1,27 @@
 import React, { useMemo, useState } from 'react';
-import type { FlightSeatResponse } from '../../../types';
-import { Check, ShieldAlert, Sparkles, Armchair } from 'lucide-react';
+import type { FlightSeatResponse, PassengerRequest } from '../../../types';
+import { Check, ShieldAlert, Sparkles, Armchair, User, X } from 'lucide-react';
 
 interface SeatSelectionProps {
      isLoading: boolean;
      seats: FlightSeatResponse[];
      selectedCabin: "ECONOMY" | "BUSINESS" | "FIRST" | null;
-     selectedSeats: FlightSeatResponse[];
-     onSelectSeat: (seat: FlightSeatResponse) => void;
+     passengers: PassengerRequest[];
+     activePassengerIndex: number;
+     onSetActivePassengerIndex: (index: number) => void;
+     onAssignSeatToPassenger: (passengerIndex: number, seat: FlightSeatResponse) => void;
+     onRemoveSeatFromPassenger: (passengerIndex: number) => void;
 }
 
 const SeatSelection: React.FC<SeatSelectionProps> = ({
      isLoading,
      seats,
      selectedCabin,
-     selectedSeats,
-     onSelectSeat
+     passengers,
+     activePassengerIndex,
+     onSetActivePassengerIndex,
+     onAssignSeatToPassenger,
+     onRemoveSeatFromPassenger,
 }) => {
      const [hoveredSeat, setHoveredSeat] = useState<FlightSeatResponse | null>(null);
 
@@ -53,21 +59,110 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
      const exitRow1 = Math.round(minRow + (maxRow - minRow) * 0.45);
      const exitRow2 = exitRow1 + 1;
 
+     const assignedCount = passengers.filter(p => p.seatId && p.seatId > 0).length;
+     const activePassenger = passengers[activePassengerIndex];
+     const activePassengerName = activePassenger
+          ? (activePassenger.firstName || activePassenger.lastName
+               ? `${activePassenger.firstName} ${activePassenger.lastName}`.trim()
+               : `Passenger ${activePassengerIndex + 1}`)
+          : `Passenger ${activePassengerIndex + 1}`;
+
      return (
-          <div className="flex flex-col gap-5 mt-1 sm:mt-2 w-full max-w-4xl">
+          <div className="flex flex-col gap-6 mt-1 sm:mt-2 w-full max-w-4xl">
                <div>
-                    <h1 className="text-2xl md:text-3xl font-bold text-foreground">Step 3: Choose your seat</h1>
-                    <p className="text-sm text-outline mt-1">Select your preferred seat on the interactive aircraft map.</p>
+                    <h1 className="text-2xl md:text-3xl font-bold text-foreground">Step 3: Choose your seats</h1>
+                    <p className="text-sm text-outline mt-1">
+                         Select a passenger, then click an available seat on the aircraft map to assign it.
+                    </p>
                </div>
 
-               {/* 1. Interactive Visual Seat Legend */}
+               {/* 1. Multi-Passenger Seat Assignment Selector Bar */}
+               <div className="bg-surface border border-outline-variant/30 rounded-2xl p-4 sm:p-5 shadow-xs">
+                    <div className="flex items-center justify-between mb-3">
+                         <span className="text-xs font-bold uppercase tracking-wider text-outline flex items-center gap-1.5">
+                              <User className="w-4 h-4 text-primary" /> Passengers &amp; Seat Assignments ({assignedCount}/{passengers.length} Assigned)
+                         </span>
+                         <span className="text-xs font-medium text-outline">
+                              Click a passenger card to select their seat
+                         </span>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                         {passengers.map((p, idx) => {
+                              const isCurrent = activePassengerIndex === idx;
+                              const assignedSeat = seats.find(s => s.id === p.seatId);
+                              const pName = p.firstName || p.lastName
+                                   ? `${p.firstName} ${p.lastName}`.trim()
+                                   : `Passenger ${idx + 1}`;
+
+                              return (
+                                   <div
+                                        key={idx}
+                                        onClick={() => onSetActivePassengerIndex(idx)}
+                                        className={`p-3 rounded-xl border-2 transition-all cursor-pointer flex items-center justify-between ${
+                                             isCurrent
+                                                  ? 'border-primary bg-primary/10 shadow-xs ring-2 ring-primary/20'
+                                                  : 'border-outline-variant/40 bg-surface hover:border-outline-variant hover:bg-surface-variant/30'
+                                        }`}
+                                   >
+                                        <div className="flex items-center gap-2.5 min-w-0">
+                                             <div className={`w-8 h-8 rounded-full flex items-center justify-center font-bold text-xs shrink-0 ${
+                                                  isCurrent
+                                                       ? 'bg-primary text-on-primary'
+                                                       : assignedSeat
+                                                            ? 'bg-success/20 text-success'
+                                                            : 'bg-surface-variant text-foreground'
+                                             }`}>
+                                                  P{idx + 1}
+                                             </div>
+                                             <div className="truncate">
+                                                  <p className="text-xs font-bold text-foreground truncate">
+                                                       {pName}
+                                                  </p>
+                                                  <p className="text-[11px] text-outline">
+                                                       {p.gender} {p.age ? `• ${p.age} yrs` : ''}
+                                                  </p>
+                                             </div>
+                                        </div>
+
+                                        <div className="flex items-center gap-1.5 shrink-0 ml-2">
+                                             {assignedSeat ? (
+                                                  <>
+                                                       <span className="font-mono font-bold text-xs bg-primary text-on-primary px-2.5 py-1 rounded-md shadow-xs">
+                                                            {assignedSeat.seatCode}
+                                                       </span>
+                                                       <button
+                                                            type="button"
+                                                            title="Unassign Seat"
+                                                            onClick={(e) => {
+                                                                 e.stopPropagation();
+                                                                 onRemoveSeatFromPassenger(idx);
+                                                            }}
+                                                            className="w-5 h-5 rounded-full hover:bg-danger/20 text-outline hover:text-danger flex items-center justify-center transition-colors cursor-pointer"
+                                                       >
+                                                            <X className="w-3.5 h-3.5" />
+                                                       </button>
+                                                  </>
+                                             ) : (
+                                                  <span className="text-[11px] font-semibold text-outline-variant bg-surface-variant/60 px-2 py-0.5 rounded">
+                                                       No seat
+                                                  </span>
+                                             )}
+                                        </div>
+                                   </div>
+                              );
+                         })}
+                    </div>
+               </div>
+
+               {/* 2. Interactive Visual Seat Legend */}
                <div className="bg-surface border border-outline-variant/30 rounded-2xl p-4 shadow-xs">
                     <div className="flex flex-wrap items-center justify-between gap-4 text-xs font-semibold">
                          <div className="flex items-center gap-2">
                               <div className="w-5 h-5 rounded-md bg-primary text-on-primary flex items-center justify-center font-bold text-[10px] shadow-xs">
                                    <Check className="w-3.5 h-3.5" />
                               </div>
-                              <span className="text-foreground">Selected</span>
+                              <span className="text-foreground">Assigned Seat</span>
                          </div>
 
                          <div className="flex items-center gap-2">
@@ -87,15 +182,13 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                     </div>
                </div>
 
-               {/* 2. Seat Intelligence / Selection Status Banner */}
+               {/* 3. Seat Intelligence & Active Passenger Instruction Banner */}
                <div className="bg-primary/5 border border-primary/20 rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs">
                     <div className="flex items-center gap-2">
                          <Sparkles className="w-4 h-4 text-primary shrink-0" />
                          <div>
                               <span className="font-bold text-foreground">
-                                   {selectedSeats.length > 0 
-                                        ? `Selected: ${selectedSeats.map(s => s.seatCode).join(', ')}`
-                                        : 'No seats selected yet'}
+                                   Assigning seat for: <span className="text-primary font-black">{activePassengerName} (P{activePassengerIndex + 1})</span>
                               </span>
                               {hoveredSeat && (
                                    <span className="text-outline ml-2">
@@ -104,14 +197,12 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                               )}
                          </div>
                     </div>
-                    {selectedSeats.length > 0 && (
-                         <span className="font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-full">
-                              {selectedSeats.length} seat(s) reserved
-                         </span>
-                    )}
+                    <span className="font-semibold text-primary bg-primary/10 px-2.5 py-1 rounded-full">
+                         {assignedCount} of {passengers.length} seat(s) assigned
+                    </span>
                </div>
 
-               {/* 3. The Interactive Aircraft Fuselage Structure */}
+               {/* 4. The Interactive Aircraft Fuselage Structure */}
                <div className="relative w-full max-w-lg mx-auto py-4 sm:py-6 overflow-hidden sm:overflow-visible">
                     
                     {/* Visual Aerodynamic Swept Wings (Left & Right) */}
@@ -159,24 +250,24 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                               <div className="flex items-center gap-3">
                                    <span>☕ Galley</span>
                                    <span>•</span>
-                                   <span>🚻 Lavatory</span>
+                                   <span>🚻 WC</span>
                               </div>
                               <span className="flex items-center gap-1 text-primary">
                                    Exit 1R 🚪
                               </span>
                          </div>
 
-                         {/* Loading State */}
+                         {/* Loading Skeleton Indicator */}
                          {isLoading && (
-                              <div className="flex flex-col items-center justify-center py-12 text-outline">
+                              <div className="flex flex-col items-center justify-center py-24 w-full">
                                    <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
-                                   <p className="text-xs font-semibold">Configuring aircraft layout...</p>
+                                   <p className="text-sm font-semibold text-outline">Loading cabin seat configuration...</p>
                               </div>
                          )}
 
-                         {/* Empty State */}
+                         {/* Empty / Configuration Map Fallback */}
                          {!isLoading && rows.length === 0 && (
-                              <div className="flex flex-col items-center justify-center py-10 px-4 text-center max-w-xs">
+                              <div className="flex flex-col items-center justify-center py-16 px-4 text-center max-w-sm">
                                    <div className="w-12 h-12 rounded-full bg-surface-variant flex items-center justify-center text-outline mb-3">
                                         <Armchair className="w-6 h-6 text-primary" />
                                    </div>
@@ -211,9 +302,21 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                                              {row.seats.map((seat, index) => {
                                                   const isAisle = index === Math.floor(row.seats.length / 2);
                                                   const matchesCabin = selectedCabin ? seat.cabinClass.toUpperCase().includes(selectedCabin) : false;
-                                                  const isAvailable = seat.isAvailable && matchesCabin;
-                                                  const isSelected = selectedSeats.some(s => s.id === seat.id);
+                                                  
+                                                  // Check if assigned to any passenger
+                                                  const assignedPassengerIdx = passengers.findIndex(p => p.seatId === seat.id);
+                                                  const isAssigned = assignedPassengerIdx !== -1;
+                                                  const isAssignedToActive = assignedPassengerIdx === activePassengerIndex;
+                                                  const isAvailable = (seat.isAvailable && matchesCabin) || isAssigned;
                                                   const position = getSeatPosition(seat.seatCode, row.seats.length);
+
+                                                  const handleSeatClick = () => {
+                                                       if (isAssignedToActive) {
+                                                            onRemoveSeatFromPassenger(activePassengerIndex);
+                                                       } else if (isAvailable) {
+                                                            onAssignSeatToPassenger(activePassengerIndex, seat);
+                                                       }
+                                                  };
 
                                                   return (
                                                        <React.Fragment key={seat.id}>
@@ -229,34 +332,46 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                                                             {/* Seat Element */}
                                                             <button
                                                                  type="button"
-                                                                 disabled={!isAvailable && !isSelected}
-                                                                 onClick={() => onSelectSeat(seat)}
+                                                                 disabled={!isAvailable}
+                                                                 onClick={handleSeatClick}
                                                                  onMouseEnter={() => setHoveredSeat(seat)}
                                                                  onMouseLeave={() => setHoveredSeat(null)}
-                                                                 title={`${seat.seatCode} • ${position} • ${seat.cabinClass} ${!matchesCabin ? '(Different Class)' : ''}`}
+                                                                 title={`${seat.seatCode} • ${position} • ${seat.cabinClass} ${
+                                                                      isAssigned
+                                                                           ? `(Assigned to P${assignedPassengerIdx + 1})`
+                                                                           : !matchesCabin
+                                                                                ? '(Different Class)'
+                                                                                : ''
+                                                                 }`}
                                                                  className={`relative w-8 h-9.5 xs:w-9 xs:h-10 sm:w-10 sm:h-11 rounded-t-xl rounded-b-sm border-2 font-bold text-xs flex flex-col items-center justify-center transition-all ${
-                                                                      isSelected
-                                                                           ? 'bg-primary border-primary text-on-primary shadow-md scale-105 z-10'
-                                                                           : isAvailable
-                                                                                ? 'bg-surface border-outline-variant hover:border-primary hover:bg-primary/5 text-foreground cursor-pointer hover:scale-105'
-                                                                                : matchesCabin
-                                                                                     ? 'bg-surface-variant/80 border-outline-variant/30 text-outline/30 cursor-not-allowed opacity-50'
-                                                                                     : 'bg-surface-variant/30 border-dashed border-outline-variant/40 text-outline/25 cursor-not-allowed opacity-35'
+                                                                      isAssignedToActive
+                                                                           ? 'bg-primary border-primary text-on-primary shadow-md scale-105 z-10 ring-2 ring-primary ring-offset-2'
+                                                                           : isAssigned
+                                                                                ? 'bg-primary/90 border-primary text-on-primary shadow-sm scale-100 z-10'
+                                                                                : isAvailable
+                                                                                     ? 'bg-surface border-outline-variant hover:border-primary hover:bg-primary/5 text-foreground cursor-pointer hover:scale-105'
+                                                                                     : matchesCabin
+                                                                                          ? 'bg-surface-variant/80 border-outline-variant/30 text-outline/30 cursor-not-allowed opacity-50'
+                                                                                          : 'bg-surface-variant/30 border-dashed border-outline-variant/40 text-outline/25 cursor-not-allowed opacity-35'
                                                                  }`}
                                                             >
                                                                  {/* Headrest Accent Strip */}
                                                                  <div className={`w-5 sm:w-6 h-1 rounded-full mb-1 transition-colors ${
-                                                                      isSelected ? 'bg-on-primary/40' : 'bg-outline-variant/40'
+                                                                      isAssigned ? 'bg-on-primary/40' : 'bg-outline-variant/40'
                                                                  }`} />
 
                                                                  <span className="font-mono text-[11px] leading-none">
                                                                       {seat.seatCode.replace(/[0-9]/g, '')}
                                                                  </span>
 
-                                                                 {/* Checkmark Badge for Selected */}
-                                                                 {isSelected && (
-                                                                      <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-cyan-400 text-slate-900 flex items-center justify-center text-[9px] font-black">
-                                                                           ✓
+                                                                 {/* Passenger Badge for Assigned Seats */}
+                                                                 {isAssigned && (
+                                                                      <span className={`absolute -top-1.5 -right-1.5 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black shadow-xs ${
+                                                                           isAssignedToActive
+                                                                                ? 'bg-cyan-400 text-slate-950'
+                                                                                : 'bg-emerald-400 text-slate-950'
+                                                                      }`}>
+                                                                           P{assignedPassengerIdx + 1}
                                                                       </span>
                                                                  )}
                                                             </button>
