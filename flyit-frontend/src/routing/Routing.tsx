@@ -17,6 +17,7 @@ import MyBookings from '../pages/booking/MyBookings'
 import ManageBooking from '../pages/booking/ManageBooking'
 import Profile from '../pages/user/Profile'
 import SystemAdminPanel from '../pages/admin/SystemAdminPanel'
+import LocationsManagement from '../pages/admin/LocationsManagement'
 
 const Routing: React.FC = () => {
   return (
@@ -61,6 +62,7 @@ const Routing: React.FC = () => {
 
       <Route element={<RoleRoute allowedRole='ROLE_SYSTEM_ADMIN' />}>
         <Route path={ROUTES.SYSTEM_ADMIN} element={<SystemAdminPanel />} />
+        <Route path={ROUTES.LOCATIONS_MANAGEMENT} element={<LocationsManagement />} />
       </Route>
     </Routes >
   )

@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { Shield, CheckCircle, PauseCircle, Ban, Globe, RefreshCw, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Shield, CheckCircle, PauseCircle, Ban, Globe, RefreshCw, ChevronLeft, ChevronRight, MapPin } from 'lucide-react';
 import { Button } from '@heroui/react';
 import toast from 'react-hot-toast';
 import { changeAirlineStatus, getAllAirlines, type PagedAirlineResponse } from '../../api/airlineApi';
@@ -92,6 +93,7 @@ const AirlineActions: React.FC<ActionProps> = ({ airline, onDone }) => {
 
 // ─── Main Page ────────────────────────────────────────────────────────────────
 const SystemAdminPanel: React.FC = () => {
+    const navigate = useNavigate();
     const [data, setData] = useState<PagedAirlineResponse | null>(null);
     const [page, setPage] = useState(0);
     const [loading, setLoading] = useState(false);
@@ -136,15 +138,25 @@ const SystemAdminPanel: React.FC = () => {
                         <p className="text-sm text-tertiary">Airline Governance &amp; Status Control</p>
                     </div>
                 </div>
-                <Button
-                    size="sm"
-                    className="h-9 px-4 text-sm font-semibold rounded-lg bg-surface-variant text-tertiary hover:bg-outline-variant/40 cursor-pointer flex items-center gap-2 self-start sm:self-auto"
-                    isDisabled={loading}
-                    onPress={fetch}
-                >
-                    <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
-                    Refresh
-                </Button>
+                <div className="flex items-center gap-2 self-start sm:self-auto">
+                    <Button
+                        size="sm"
+                        className="h-9 px-4 text-sm font-semibold rounded-lg bg-surface-variant text-tertiary hover:bg-outline-variant/40 cursor-pointer flex items-center gap-2"
+                        onPress={() => navigate('/system/locations')}
+                    >
+                        <MapPin className="w-4 h-4 text-primary" />
+                        Manage Locations
+                    </Button>
+                    <Button
+                        size="sm"
+                        className="h-9 px-4 text-sm font-semibold rounded-lg bg-surface-variant text-tertiary hover:bg-outline-variant/40 cursor-pointer flex items-center gap-2"
+                        isDisabled={loading}
+                        onPress={fetch}
+                    >
+                        <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+                        Refresh
+                    </Button>
+                </div>
             </div>
 
             {/* Stats Row */}

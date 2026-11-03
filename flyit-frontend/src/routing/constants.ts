@@ -19,4 +19,5 @@ export const ROUTES = {
 
     // System Admin
     SYSTEM_ADMIN: '/system/airlines',
+    LOCATIONS_MANAGEMENT: '/system/locations',
 }
