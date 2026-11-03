@@ -3,6 +3,7 @@ import React from 'react'
 import type { FlightInstanceResponse } from '../../../types'
 import { Button, Card, Typography } from '@heroui/react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { getFlightPricing } from '../../../utils/pricingUtils'
 
 interface FlightsDisplayCardProps {
     data: FlightInstanceResponse;
@@ -115,6 +116,7 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
             </div>
             {/* Right Side Pricing Block */}
             {!hideBookingAction && (() => {
+                const pricing = getFlightPricing(data);
                 const isPastFlight = Boolean(data.departureDateTime && new Date(data.departureDateTime).getTime() <= Date.now());
                 const isAircraftAssigned = Boolean(data.aircraftId && data.totalSeats > 0);
                 const isSoldOut = isAircraftAssigned && (data.availableSeats !== undefined && data.availableSeats <= 0);
@@ -129,9 +131,11 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
                                     One way per person
                                 </Typography>
 
-                                <Typography type="h2" className="text-primary font-bold text-2xl sm:text-3xl mb-0.5 md:mb-1">
-                                    ₹{data.economyPrice ?? 0}
-                                </Typography>
+                                <div className="flex items-baseline gap-2">
+                                    <Typography type="h2" className="text-primary font-bold text-2xl sm:text-3xl mb-0.5 md:mb-1">
+                                        ₹{pricing.economyPrice}
+                                    </Typography>
+                                </div>
 
                                 {!isPastFlight && isBookable && data.availableSeats !== undefined && data.availableSeats > 0 && data.availableSeats <= 8 && (
                                     <span className="text-[11px] text-danger font-semibold">

@@ -1,16 +1,35 @@
-import React, { useState } from 'react'
-import { Outlet } from 'react-router-dom'
+import React, { useState } from 'react';
+import { Outlet } from 'react-router-dom';
 import LeftMenuPane from '../../features/admin/components/LeftMenuPane';
 import { Menu } from 'lucide-react';
 import FlyitLogo from '../ui/FlyitLogo';
 
 const AdminLayout: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem('flyit_admin_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const handleToggleCollapse = () => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem('flyit_admin_sidebar_collapsed', String(next));
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   return (
-    <div className='h-screen flex flex-col lg:flex-row bg-background overflow-hidden'>
+    <div className="h-screen flex flex-col lg:flex-row bg-background overflow-hidden">
       {/* Mobile / Tablet Admin Top Header */}
-      <div className='h-14 bg-surface border-b border-outline-variant/30 px-4 flex items-center justify-between lg:hidden shrink-0 z-30'>
+      <div className="h-14 bg-surface border-b border-outline-variant/30 px-4 flex items-center justify-between lg:hidden shrink-0 z-30">
         <button
           type="button"
           onClick={() => setIsMobileMenuOpen(true)}
@@ -20,11 +39,8 @@ const AdminLayout: React.FC = () => {
           <Menu className="w-5 h-5" />
         </button>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center">
           <FlyitLogo size="sm" />
-          <span className="text-[10px] font-bold uppercase tracking-wider bg-primary/10 text-primary px-2 py-0.5 rounded">
-            Admin
-          </span>
         </div>
 
         <div className="w-9" />
@@ -38,22 +54,29 @@ const AdminLayout: React.FC = () => {
             onClick={() => setIsMobileMenuOpen(false)}
           />
           <div className="relative w-72 max-w-[85vw] bg-surface h-full shadow-2xl flex flex-col z-10 animate-in slide-in-from-left duration-200">
-            <LeftMenuPane onClose={() => setIsMobileMenuOpen(false)} />
+            <LeftMenuPane onClose={() => setIsMobileMenuOpen(false)} isCollapsed={false} />
           </div>
         </div>
       )}
 
-      {/* Desktop Left Sidebar */}
-      <div className='hidden lg:block border-r border-outline-variant/30 w-70 bg-surface shrink-0 h-full'>
-        <LeftMenuPane />
+      {/* Desktop Left Sidebar with smooth transition */}
+      <div
+        className={`hidden lg:block border-r border-outline-variant/30 bg-surface shrink-0 h-full transition-[width] duration-300 ease-in-out ${
+          isCollapsed ? 'w-20' : 'w-68'
+        }`}
+      >
+        <LeftMenuPane
+          isCollapsed={isCollapsed}
+          onToggleCollapse={handleToggleCollapse}
+        />
       </div>
 
       {/* Main Content Area */}
-      <div className='flex-1 bg-background p-4 sm:p-6 lg:p-8 overflow-y-auto'>
+      <div className="flex-1 bg-background p-4 sm:p-6 lg:p-8 overflow-y-auto">
         <Outlet />
       </div>
     </div>
-  )
-}
+  );
+};
 
 export default AdminLayout;

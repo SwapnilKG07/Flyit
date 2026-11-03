@@ -5,6 +5,11 @@ interface CabinSelectionProps {
      economyPrice: number | undefined;
      businessPrice: number | undefined;
      firstClassPrice: number | undefined;
+     baseEconomyPrice?: number | undefined;
+     baseBusinessPrice?: number | undefined;
+     baseFirstClassPrice?: number | undefined;
+     isSurgeActive?: boolean;
+     surgeReason?: string | null;
      selectedCabin: "ECONOMY" | "BUSINESS" | "FIRST" | null;
      onSelectCabin: (cabin: "ECONOMY" | "BUSINESS" | "FIRST", price: number) => void;
 }
@@ -88,9 +93,13 @@ const CabinSelection: React.FC<CabinSelectionProps> = ({
                                    {/* Price */}
                                    <div className="mb-6">
                                         {isAvailable ? (
-                                             <Typography type="h1" className="text-3xl xl:text-4xl font-bold text-primary">
-                                                  ₹{cabin.price!.toLocaleString('en-IN')}
-                                             </Typography>
+                                             <div>
+                                                  <div className="flex items-baseline gap-2">
+                                                       <Typography type="h1" className="text-3xl xl:text-4xl font-bold text-primary">
+                                                            ₹{cabin.price!.toLocaleString('en-IN')}
+                                                        </Typography>
+                                                   </div>
+                                             </div>
                                         ) : (
                                              <Typography type="body" className="text-lg font-semibold text-outline">
                                                   Not Available

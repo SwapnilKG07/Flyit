@@ -95,6 +95,12 @@ export interface FlightInstanceResponse {
     businessPrice: number;
     firstClassPrice: number;
 
+    dynamicEconomyPrice?: number;
+    dynamicBusinessPrice?: number;
+    dynamicFirstClassPrice?: number;
+    isSurgeActive?: boolean;
+    surgeReason?: string;
+
     minAdvanceBookingDays: number;
     maxAdvanceBookingDays: number;
 

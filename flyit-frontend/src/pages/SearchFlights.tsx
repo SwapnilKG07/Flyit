@@ -9,6 +9,7 @@ import EditFiltersDrawer, { type FilterState } from '../features/flights/compone
 import { Button, Card, Checkbox, Typography } from '@heroui/react';
 import { SlidersHorizontal, PlaneTakeoff, RotateCcw, CalendarDays } from 'lucide-react';
 import toast from 'react-hot-toast';
+import { getFlightPricing } from '../utils/pricingUtils';
 
 // Helper functions for timezone-safe local date manipulation (YYYY-MM-DD)
 const padZero = (n: number) => String(n).padStart(2, '0');
@@ -138,7 +139,7 @@ const SearchFlights: React.FC = () => {
 
     // Sort list
     if (sortBy === 'price-asc') {
-      list.sort((a, b) => (a.economyPrice ?? 0) - (b.economyPrice ?? 0));
+      list.sort((a, b) => getFlightPricing(a).economyPrice - getFlightPricing(b).economyPrice);
     } else if (sortBy === 'departure-asc') {
       list.sort((a, b) => {
         const timeA = a.departureDateTime ? new Date(a.departureDateTime).getTime() : 0;

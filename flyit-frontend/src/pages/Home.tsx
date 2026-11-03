@@ -1,5 +1,5 @@
 import { Button, Card, IconSearch, Label, Typography, type DateValue } from '@heroui/react';
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import toast from 'react-hot-toast';
 import type { SearchFlightsParams } from '../types';
 import { CustomDatePicker } from '../components/ui/CustomDatePicker';
@@ -13,13 +13,17 @@ import { DestinationsSection } from '../components/home/DestinationsSection';
 import { AdvantageSection } from '../components/home/AdvantageSection';
 import { Footer } from '../components/layout/Footer';
 import { ArrowRightLeft, Zap } from 'lucide-react';
+import { getLocalTimeZone, today } from '@internationalized/date';
 
 const Home: React.FC = () => {
-  const [value, setValue] = useState<DateValue | null>(null);
+  const initialTodayDate = useMemo(() => today(getLocalTimeZone()), []);
+  const initialTodayStr = useMemo(() => initialTodayDate.toString(), [initialTodayDate]);
+
+  const [value, setValue] = useState<DateValue | null>(initialTodayDate);
   const [searchFields, setSearchFields] = useState<SearchFlightsParams>({
     departureAirportId: undefined,
     arrivalAirportId: undefined,
-    date: undefined
+    date: initialTodayStr
   });
   const [passengers, setPassengers] = useState(1);
 
@@ -64,7 +68,7 @@ const Home: React.FC = () => {
     }
   }
 
-  const { airports } = useListAirports();
+  const { airports, loading: airportsLoading } = useListAirports();
 
   const handleSwapAirports = () => {
     if (!searchFields.departureAirportId && !searchFields.arrivalAirportId) return;
@@ -82,25 +86,42 @@ const Home: React.FC = () => {
     { label: 'DEL ⇄ BLR', originCode: 'DEL', destCode: 'BLR', originName: 'Delhi', destName: 'Bengaluru' },
     { label: 'BOM ⇄ GOI', originCode: 'BOM', destCode: 'GOI', originName: 'Mumbai', destName: 'Goa' },
     { label: 'PNQ ⇄ BLR', originCode: 'PNQ', destCode: 'BLR', originName: 'Pune', destName: 'Bengaluru' },
+    { label: 'CCU ⇄ DEL', originCode: 'CCU', destCode: 'DEL', originName: 'Kolkata', destName: 'Delhi' },
   ];
 
+  // Only show route pills for airports that are active and registered in the system
+  const availablePopularRoutes = useMemo(() => {
+    if (!airports || airports.length === 0) return popularRoutes;
+    return popularRoutes.filter(route => 
+      airports.some((a: any) => a.iataCode === route.originCode) &&
+      airports.some((a: any) => a.iataCode === route.destCode)
+    );
+  }, [airports]);
+
   const handleSelectPopularRoute = (originCode: string, destCode: string) => {
+    if (airportsLoading) {
+      toast('Loading airport registry...', { icon: '⏳' });
+      return;
+    }
+
     const origin = airports.find((a: any) => a.iataCode === originCode);
     const dest = airports.find((a: any) => a.iataCode === destCode);
 
     if (origin && dest) {
-      const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
-      const tomorrowStr = tomorrow.toISOString().split('T')[0];
-
-      setSearchFields({
+      setSearchFields(prev => ({
+        ...prev,
         departureAirportId: origin.id,
         arrivalAirportId: dest.id,
-        date: tomorrowStr
-      });
+        date: prev.date || initialTodayStr
+      }));
       toast.success(`Selected ${origin.city?.name || origin.name} to ${dest.city?.name || dest.name}`);
     } else {
-      toast.error('Airport not found in route registry');
+      const missing = !origin && !dest 
+        ? `${originCode} and ${destCode}` 
+        : !origin 
+          ? originCode 
+          : destCode;
+      toast.error(`Airport ${missing} not found in registered routes`);
     }
   };
 
@@ -191,7 +212,7 @@ const Home: React.FC = () => {
             <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider flex items-center gap-1.5 mr-1">
               <Zap className="w-3.5 h-3.5 text-primary" /> Popular Routes:
             </span>
-            {popularRoutes.map((route) => (
+            {availablePopularRoutes.map((route) => (
               <button
                 key={route.label}
                 type="button"

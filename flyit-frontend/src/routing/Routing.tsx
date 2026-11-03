@@ -61,8 +61,10 @@ const Routing: React.FC = () => {
       </Route>
 
       <Route element={<RoleRoute allowedRole='ROLE_SYSTEM_ADMIN' />}>
-        <Route path={ROUTES.SYSTEM_ADMIN} element={<SystemAdminPanel />} />
-        <Route path={ROUTES.LOCATIONS_MANAGEMENT} element={<LocationsManagement />} />
+        <Route element={<AdminLayout />}>
+          <Route path={ROUTES.SYSTEM_ADMIN} element={<SystemAdminPanel />} />
+          <Route path={ROUTES.LOCATIONS_MANAGEMENT} element={<LocationsManagement />} />
+        </Route>
       </Route>
     </Routes >
   )
