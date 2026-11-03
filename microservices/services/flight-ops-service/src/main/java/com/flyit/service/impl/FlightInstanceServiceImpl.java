@@ -158,7 +158,19 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
 
     @Override
     public Page<FlightInstanceResponse> searchPublicFlights(Long departureAirportId, Long arrivalAirportId, LocalDate onDate, Pageable pageable) throws Exception {
-        LocalDateTime dayStart = (onDate != null) ? onDate.atStartOfDay() : null;
+        LocalDateTime now = LocalDateTime.now();
+
+        // If a date strictly before today is requested, past flights cannot be booked by the public
+        if (onDate != null && onDate.isBefore(now.toLocalDate())) {
+            return Page.empty(pageable);
+        }
+
+        LocalDateTime dayStart = (onDate != null) ? onDate.atStartOfDay() : now;
+        // Never allow public search start time to be in the past
+        if (dayStart.isBefore(now)) {
+            dayStart = now;
+        }
+
         LocalDateTime dayEnd = (onDate != null) ? onDate.atTime(23, 59, 59) : null;
         
         return flightInstanceRepository.searchPublicFlights(

@@ -33,7 +33,7 @@ public interface FlightInstanceRepository extends JpaRepository<FlightInstance,L
         (:departureAirportId is null or fi.departureAirportId=:departureAirportId)
         and (:arrivalAirportId is null or fi.arrivalAirportId=:arrivalAirportId)
         and (:dayStart is null or fi.departureDateTime >=:dayStart)
-        and (:dayEnd is null or fi.arrivalDateTime <=:dayEnd)   
+        and (:dayEnd is null or fi.departureDateTime <=:dayEnd)   
     """)
     Page<FlightInstance> searchPublicFlights(
             @Param("departureAirportId") Long departureAirportId,

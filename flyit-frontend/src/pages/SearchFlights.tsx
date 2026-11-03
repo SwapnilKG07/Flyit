@@ -28,9 +28,10 @@ const SearchFlights: React.FC = () => {
   const departureAirportId = Number.parseInt(params.get("origin") ?? "1");
   const arrivalAirportId = Number.parseInt(params.get("destination") ?? "2");
   const rawDate = params.get("date");
-  const date = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate)
+  const todayStr = formatLocalDate(new Date());
+  const date = rawDate && /^\d{4}-\d{2}-\d{2}$/.test(rawDate) && rawDate >= todayStr
     ? rawDate
-    : formatLocalDate(new Date());
+    : todayStr;
   const passengers = Math.max(1, Number.parseInt(params.get("passengers") ?? "1") || 1);
 
   // Search parameters derived from URL query string
@@ -122,6 +123,13 @@ const SearchFlights: React.FC = () => {
   // Filtered and sorted flight cards
   const displayedFlights = useMemo(() => {
     let list = [...flightsSearchResponse];
+
+    // Filter out flights that have already departed
+    const now = Date.now();
+    list = list.filter(f => {
+      if (!f.departureDateTime) return false;
+      return new Date(f.departureDateTime).getTime() > now;
+    });
 
     // Filter by airlines if any are selected
     if (selectedAirlines.length > 0) {

@@ -115,9 +115,10 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
             </div>
             {/* Right Side Pricing Block */}
             {!hideBookingAction && (() => {
+                const isPastFlight = Boolean(data.departureDateTime && new Date(data.departureDateTime).getTime() <= Date.now());
                 const isAircraftAssigned = Boolean(data.aircraftId && data.totalSeats > 0);
                 const isSoldOut = isAircraftAssigned && (data.availableSeats !== undefined && data.availableSeats <= 0);
-                const isBookable = isAircraftAssigned && !isSoldOut;
+                const isBookable = !isPastFlight && isAircraftAssigned && !isSoldOut;
 
                 return (
                     <>
@@ -132,7 +133,7 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
                                     ₹{data.economyPrice ?? 0}
                                 </Typography>
 
-                                {isBookable && data.availableSeats !== undefined && data.availableSeats > 0 && data.availableSeats <= 8 && (
+                                {!isPastFlight && isBookable && data.availableSeats !== undefined && data.availableSeats > 0 && data.availableSeats <= 8 && (
                                     <span className="text-[11px] text-danger font-semibold">
                                         Only {data.availableSeats} seat{data.availableSeats === 1 ? '' : 's'} left!
                                     </span>
@@ -140,7 +141,16 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
                             </div>
 
                             <div className="flex flex-col items-end md:items-center gap-1">
-                                {isBookable && (
+                                {isPastFlight && (
+                                    <Button 
+                                        isDisabled 
+                                        className="text-xs sm:text-sm font-bold w-28 sm:w-36 md:w-full md:max-w-[180px] bg-surface-variant text-outline/60 border border-outline-variant/30 rounded-md h-10 sm:h-11 cursor-not-allowed"
+                                    >
+                                        Departed
+                                    </Button>
+                                )}
+
+                                {!isPastFlight && isBookable && (
                                     <Button 
                                         onPress={() => navigate(`/book/${data.id}?passengers=${passengers}`)} 
                                         className="text-sm sm:text-base font-bold w-28 sm:w-36 md:w-full md:max-w-[180px] bg-primary text-on-primary rounded-md h-10 sm:h-11 cursor-pointer hover:bg-primary/90 transition-colors shadow-xs"
@@ -149,7 +159,7 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
                                     </Button>
                                 )}
 
-                                {isSoldOut && (
+                                {!isPastFlight && isSoldOut && (
                                     <Button 
                                         isDisabled 
                                         className="text-xs sm:text-sm font-bold w-28 sm:w-36 md:w-full md:max-w-[180px] bg-danger/10 text-danger border border-danger/30 rounded-md h-10 sm:h-11 cursor-not-allowed"
@@ -158,7 +168,7 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
                                     </Button>
                                 )}
 
-                                {!isAircraftAssigned && (
+                                {!isPastFlight && !isAircraftAssigned && (
                                     <Button 
                                         isDisabled 
                                         className="text-xs sm:text-sm font-bold w-28 sm:w-36 md:w-full md:max-w-[180px] bg-surface-variant text-outline rounded-md h-10 sm:h-11 cursor-not-allowed"

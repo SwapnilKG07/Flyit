@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -31,6 +32,11 @@ public class BookingServiceImpl {
     private final ObjectMapper objectMapper; // Used to convert Java objects to JSON strings
 
     public void holdSeat(Long flightInstanceId, Long seatId, String userId) throws Exception {
+        FlightInstanceResponse flightInstanceResponse = flightOpsClient.getFlightInstanceById(flightInstanceId, 1L);
+        if (flightInstanceResponse != null && flightInstanceResponse.getDepartureDateTime() != null && flightInstanceResponse.getDepartureDateTime().isBefore(LocalDateTime.now())) {
+            throw new Exception("Cannot hold seat because this flight has already departed.");
+        }
+
         boolean acquired = redisLockService.acquireTemporaryHold(flightInstanceId, seatId, userId);
         if (!acquired) {
             throw new Exception("Seat is temporarily held by another user. Please try again in a few minutes.");
@@ -47,6 +53,9 @@ public class BookingServiceImpl {
         
         // 1. Validate Seats Available overall (sanity check)
         FlightInstanceResponse flightInstanceResponse = flightOpsClient.getFlightInstanceById(request.getFlightInstanceId(), 1L);
+        if (flightInstanceResponse != null && flightInstanceResponse.getDepartureDateTime() != null && flightInstanceResponse.getDepartureDateTime().isBefore(LocalDateTime.now())) {
+            throw new Exception("Cannot book this flight because it has already departed.");
+        }
         // LEGACY CHECK REMOVED: We now rely purely on individual FlightSeat optimistic locking
         // if (flightInstanceResponse.getAvailableSeats() < passengerCount) {
         //     throw new Exception("Not enough available seats on this flight!");
