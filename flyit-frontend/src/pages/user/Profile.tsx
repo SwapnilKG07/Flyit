@@ -307,15 +307,6 @@ const Profile: React.FC = () => {
                                         </div>
                                     </div>
 
-                                    <div className="mt-8 pt-6 border-t border-outline-variant/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-                                        <div>
-                                            <p className="text-xs font-bold text-foreground">Session Security</p>
-                                            <p className="text-xs text-outline mt-0.5">JWT authentication protected by RSA cryptographic signatures.</p>
-                                        </div>
-                                        <span className="px-3 py-1 rounded-full text-xs font-bold bg-success/10 text-success border border-success/30">
-                                            Active Session
-                                        </span>
-                                    </div>
                                 </Card>
                             </div>
 
