@@ -25,9 +25,15 @@ public class PricingDelegate {
 
         double fallbackPrice = 0.0;
 
-        if (seatClass.equalsIgnoreCase("ECONOMY")) fallbackPrice = flight.getEconomyPrice();
-        else if (seatClass.equalsIgnoreCase("BUSINESS")) fallbackPrice = flight.getBusinessPrice();
-        else if (seatClass.equalsIgnoreCase("FIRST")) fallbackPrice = flight.getFirstClassPrice();
+        if (flight != null) {
+            if (seatClass.equalsIgnoreCase("ECONOMY")) {
+                fallbackPrice = flight.getEconomyPrice() != null ? flight.getEconomyPrice() : 0.0;
+            } else if (seatClass.equalsIgnoreCase("BUSINESS")) {
+                fallbackPrice = flight.getBusinessPrice() != null ? flight.getBusinessPrice() : 0.0;
+            } else if (seatClass.equalsIgnoreCase("FIRST")) {
+                fallbackPrice = flight.getFirstClassPrice() != null ? flight.getFirstClassPrice() : 0.0;
+            }
+        }
         return PricingQuote.builder()
                 .finalPrice(fallbackPrice)
                 .appliedMultiplierMessage("Offline Fallback Price Applied")

@@ -56,15 +56,26 @@ const CabinSelection: React.FC<CabinSelectionProps> = ({
                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mt-4">
                     {cabins.map((cabin) => {
                          const isSelected = selectedCabin === cabin.id;
+                         const isAvailable = cabin.price !== undefined && cabin.price !== null && cabin.price > 0;
                          return (
                               <div
                                    key={cabin.id}
-                                   className={`relative flex flex-col p-6 rounded-lg border-2 bg-surface transition-all ${isSelected ? 'border-primary shadow-md' : 'border-outline-variant/30 hover:border-outline-variant/60'
-                                        }`}
+                                   onClick={() => {
+                                        if (isAvailable) {
+                                             onSelectCabin(cabin.id as "ECONOMY" | "BUSINESS" | "FIRST", cabin.price!);
+                                        }
+                                   }}
+                                   className={`relative flex flex-col p-6 rounded-xl border-2 bg-surface transition-all ${
+                                        !isAvailable
+                                             ? 'opacity-60 border-outline-variant/30 cursor-not-allowed'
+                                             : isSelected
+                                                  ? 'border-primary shadow-md ring-2 ring-primary/20 cursor-pointer'
+                                                  : 'border-outline-variant/30 hover:border-outline-variant/70 hover:shadow-xs cursor-pointer'
+                                   }`}
                               >
                                    {/* Recommended Badge */}
-                                   {cabin.isRecommended && (
-                                        <div className="absolute top-[-2px] right-[-2px] bg-secondary text-on-secondary text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-md">
+                                   {cabin.isRecommended && isAvailable && (
+                                        <div className="absolute top-[-2px] right-[-2px] bg-secondary text-on-secondary text-xs font-bold px-3 py-1 rounded-bl-lg rounded-tr-xl">
                                              Recommended
                                         </div>
                                    )}
@@ -75,9 +86,17 @@ const CabinSelection: React.FC<CabinSelectionProps> = ({
                                    </div>
 
                                    {/* Price */}
-                                   <Typography type="h1" className="text-3xl xl:text-4xl font-bold text-primary mb-6">
-                                        ₹{cabin.price?.toLocaleString('en-IN')}
-                                   </Typography>
+                                   <div className="mb-6">
+                                        {isAvailable ? (
+                                             <Typography type="h1" className="text-3xl xl:text-4xl font-bold text-primary">
+                                                  ₹{cabin.price!.toLocaleString('en-IN')}
+                                             </Typography>
+                                        ) : (
+                                             <Typography type="body" className="text-lg font-semibold text-outline">
+                                                  Not Available
+                                             </Typography>
+                                        )}
+                                   </div>
 
                                    {/* Features List */}
                                    <div className="flex-1 flex flex-col gap-4 mb-8">
@@ -93,13 +112,23 @@ const CabinSelection: React.FC<CabinSelectionProps> = ({
 
                                    {/* Select Button */}
                                    <button
-                                        onClick={() => cabin.price && onSelectCabin(cabin.id as "ECONOMY" | "BUSINESS" | "FIRST", cabin.price)}
-                                        className={`w-full py-3 text-base font-bold rounded-md cursor-pointer transition-colors ${isSelected
-                                                  ? 'bg-primary text-on-primary'
-                                                  : 'bg-transparent border border-outline-variant/50 text-foreground hover:bg-surface-variant/50'
-                                             }`}
+                                        type="button"
+                                        disabled={!isAvailable}
+                                        onClick={(e) => {
+                                             e.stopPropagation();
+                                             if (isAvailable) {
+                                                  onSelectCabin(cabin.id as "ECONOMY" | "BUSINESS" | "FIRST", cabin.price!);
+                                             }
+                                        }}
+                                        className={`w-full py-3 text-base font-bold rounded-lg transition-colors ${
+                                             !isAvailable
+                                                  ? 'bg-surface-variant/40 text-outline border border-outline-variant/30 cursor-not-allowed'
+                                                  : isSelected
+                                                       ? 'bg-primary text-on-primary cursor-pointer'
+                                                       : 'bg-transparent border border-outline-variant/50 text-foreground hover:bg-surface-variant/50 cursor-pointer'
+                                        }`}
                                    >
-                                        {isSelected ? 'Selected' : 'Select'}
+                                        {!isAvailable ? 'Unavailable' : isSelected ? 'Selected' : 'Select'}
                                    </button>
                               </div>
                          );

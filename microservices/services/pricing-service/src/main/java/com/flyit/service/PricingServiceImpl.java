@@ -25,13 +25,13 @@ public class PricingServiceImpl {
         double basePrice = 0.0;
         switch (seatClass.toUpperCase()) {
             case "ECONOMY":
-                basePrice = flight.getEconomyPrice();
+                basePrice = flight.getEconomyPrice() != null ? flight.getEconomyPrice() : 0.0;
                 break;
             case "BUSINESS":
-                basePrice = flight.getBusinessPrice();
+                basePrice = flight.getBusinessPrice() != null ? flight.getBusinessPrice() : 0.0;
                 break;
             case "FIRST":
-                basePrice = flight.getFirstClassPrice();
+                basePrice = flight.getFirstClassPrice() != null ? flight.getFirstClassPrice() : 0.0;
                 break;
             default:
                 throw new Exception("Invalid Seat Class");
@@ -39,12 +39,16 @@ public class PricingServiceImpl {
         double finalPrice = basePrice;
         StringBuilder message = new StringBuilder("Standard Pricing.");
         // Step C: Occupancy Factor (Supply & Demand)
-        int bookedSeats = flight.getTotalSeats() - flight.getAvailableSeats();
-        double occupancyRate = (double) bookedSeats / flight.getTotalSeats();
-        if (occupancyRate > 0.80) {
-            finalPrice = finalPrice * 1.5;
-            message.setLength(0); // Clear standard message
-            message.append("High Demand Surge (80%+ full). ");
+        int totalSeats = flight.getTotalSeats() != null ? flight.getTotalSeats() : 0;
+        int availableSeats = flight.getAvailableSeats() != null ? flight.getAvailableSeats() : 0;
+        if (totalSeats > 0) {
+            int bookedSeats = Math.max(0, totalSeats - availableSeats);
+            double occupancyRate = (double) bookedSeats / totalSeats;
+            if (occupancyRate > 0.80) {
+                finalPrice = finalPrice * 1.5;
+                message.setLength(0); // Clear standard message
+                message.append("High Demand Surge (80%+ full). ");
+            }
         }
 
         // Step D: Urgency Factor (Last Minute Bookings)
