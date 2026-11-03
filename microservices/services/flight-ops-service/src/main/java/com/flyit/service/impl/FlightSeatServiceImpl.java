@@ -181,6 +181,11 @@ public class FlightSeatServiceImpl implements FlightSeatService {
         // Save them all in ONE massive, lightning-fast batch insert!
         if (!generatedSeats.isEmpty()) {
             flightSeatRepository.saveAll(generatedSeats);
+            if (flightInstance.getTotalSeats() == null || flightInstance.getTotalSeats() == 0 || !flightInstance.getTotalSeats().equals(generatedSeats.size())) {
+                flightInstance.setTotalSeats(generatedSeats.size());
+                flightInstance.setAvailableSeats(generatedSeats.size());
+                flightInstanceRepository.save(flightInstance);
+            }
         }
     }
 
