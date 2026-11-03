@@ -3,7 +3,13 @@ import type { PageResponse, FlightInstanceResponse } from "../../../types";
 import { instanceApi } from "../../../api/instanceApi";
 import axios from "axios";
 
-export const useGetInstancesByFlightId = (flightId?: number, onDate?: string, page: number = 0, size: number = 10) => {
+export const useGetInstancesByFlightId = (
+    flightId?: number,
+    onDate?: string,
+    upcomingOnly?: boolean,
+    page: number = 0,
+    size: number = 10
+) => {
     const [instances, setInstances] = useState<PageResponse<FlightInstanceResponse> | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
@@ -17,7 +23,7 @@ export const useGetInstancesByFlightId = (flightId?: number, onDate?: string, pa
         try {
             setLoading(true);
             setError(null);
-            const data = await instanceApi.getInstancesByAirline(page, size, flightId, onDate);
+            const data = await instanceApi.getInstancesByAirline(page, size, flightId, onDate, upcomingOnly);
             setInstances(data);
         } catch (err) {
             if (axios.isAxiosError(err)) {
@@ -28,7 +34,7 @@ export const useGetInstancesByFlightId = (flightId?: number, onDate?: string, pa
         } finally {
             setLoading(false);
         }
-    }, [flightId, onDate, page, size]);
+    }, [flightId, onDate, upcomingOnly, page, size]);
 
     useEffect(() => {
         fetchInstances();

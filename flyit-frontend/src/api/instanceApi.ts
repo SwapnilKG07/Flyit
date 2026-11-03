@@ -6,14 +6,16 @@ export const instanceApi = {
         page: number = 0,
         size: number = 10,
         flightId?: number,
-        onDate?: string
+        onDate?: string,
+        upcomingOnly?: boolean
     ): Promise<PageResponse<FlightInstanceResponse>> => {
         const response = await apiClient.get<PageResponse<FlightInstanceResponse>>(`/flight-instance/airline`, {
             params: {
                 page,
                 size,
                 flightId,
-                onDate: onDate || undefined
+                onDate: onDate || undefined,
+                upcomingOnly: upcomingOnly !== undefined ? upcomingOnly : undefined
             }
         });
         return response.data;

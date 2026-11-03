@@ -67,10 +67,11 @@ public class FlightInstanceController {
             @RequestParam(name = "arrivalAirportId", required = false) Long arrivalAirportId,
             @RequestParam(name = "flightId", required = false) Long flightId,
             @RequestParam(name = "onDate", required = false) LocalDate onDate,
+            @RequestParam(name = "upcomingOnly", required = false) Boolean upcomingOnly,
             Pageable pageable
 
     ) throws Exception {
-        return ResponseEntity.ok(flightInstanceService.getByAirlineId(userId, departureAirportId, arrivalAirportId, flightId, onDate, pageable));
+        return ResponseEntity.ok(flightInstanceService.getByAirlineId(userId, departureAirportId, arrivalAirportId, flightId, onDate, upcomingOnly, pageable));
     }
 
     @GetMapping("/search")

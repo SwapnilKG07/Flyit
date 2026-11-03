@@ -6,6 +6,7 @@ import {
     Typography,
 } from '@heroui/react';
 import { Plane, Users, CheckCircle2 } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { useGetAircrafts } from '../hooks/aircraftOperations';
 import { useAssignAircraft } from '../hooks/instanceOperations';
 import type { FlightInstanceResponse } from '../../../types';
@@ -31,18 +32,22 @@ export const AssignAircraftModal: React.FC<AssignAircraftModalProps> = ({
     useEffect(() => {
         if (!isOpen) {
             setSelectedAircraftId(null);
+        } else if (instance?.aircraftId) {
+            setSelectedAircraftId(instance.aircraftId);
         }
-    }, [isOpen]);
+    }, [isOpen, instance]);
 
     const handleAssign = async () => {
         if (!instance || !selectedAircraftId) return;
 
         try {
             await assignAircraft(instance.id, selectedAircraftId);
+            toast.success("Aircraft assigned and seat map generated successfully!");
             onSuccess();
             onClose();
-        } catch (error) {
+        } catch (error: any) {
             console.error("Failed to assign aircraft", error);
+            toast.error(error?.response?.data?.message || "Failed to assign aircraft");
         }
     };
 

@@ -25,6 +25,7 @@ public interface FlightInstanceService {
                                                 Long arrivalAirportId,
                                                 Long flightId,
                                                 LocalDate onDate,
+                                                Boolean upcomingOnly,
                                                 Pageable pageable) throws Exception;
     FlightInstanceResponse updateFlightInstance(Long userId,Long id,FlightInstanceRequest request) throws Exception;
 

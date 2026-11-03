@@ -121,14 +121,22 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
                                                        Long arrivalAirportId,
                                                        Long flightId,
                                                        LocalDate onDate,
+                                                       Boolean upcomingOnly,
                                                        Pageable pageable) throws Exception {
         AirlineResponse airline = airlineClient.getAirlineByOwner(userId);
         if (airline == null) {
             throw new Exception("Airline not found with given user id");
         }
         Long airlineId = airline.getId();
-        LocalDateTime start = onDate != null ? onDate.atStartOfDay() : null;
-        LocalDateTime end = onDate != null ? onDate.plusDays(1).atStartOfDay() : null;
+        LocalDateTime start = null;
+        LocalDateTime end = null;
+        if (onDate != null) {
+            start = onDate.atStartOfDay();
+            end = onDate.plusDays(1).atStartOfDay();
+        } else if (upcomingOnly == null || Boolean.TRUE.equals(upcomingOnly)) {
+            // Default to upcoming instances from start of today when no specific date is provided
+            start = LocalDate.now().atStartOfDay();
+        }
         return flightInstanceRepository.findByAirlineId(
                 airlineId, departureAirportId, arrivalAirportId, flightId, start, end, pageable
         ).map(fi->{
