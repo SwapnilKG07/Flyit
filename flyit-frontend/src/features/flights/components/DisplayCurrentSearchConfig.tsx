@@ -26,7 +26,7 @@ const DisplayCurrentSearchConfig: React.FC<DisplayCurrentSearchConfigProps> = ({
     const arrCode = arrAirport?.iataCode ?? 'PNQ';
 
     return (
-        <div className='w-full flex flex-col sm:flex-row items-center justify-between gap-4 px-margin-mobile md:px-margin-desktop py-3 border-b bg-surface sticky top-0 z-40 shadow-sm'>
+        <div className='w-full flex flex-col sm:flex-row items-center justify-between gap-4 px-margin-mobile md:px-margin-desktop py-3 border-b bg-surface sticky top-16 z-30 shadow-sm'>
             {/* Left Side: Route, Date, Passengers */}
             <div className='flex flex-row items-center flex-wrap gap-x-4 gap-y-2 justify-center sm:justify-start w-full sm:w-auto'>
                 

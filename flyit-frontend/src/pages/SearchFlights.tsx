@@ -190,7 +190,7 @@ const SearchFlights: React.FC = () => {
 
           <Button
             variant="secondary"
-            className="md:hidden flex items-center gap-2 bg-surface border border-outline-variant/40 rounded-md text-sm font-semibold h-10 px-4"
+            className="lg:hidden flex items-center gap-2 bg-surface border border-outline-variant/40 rounded-md text-sm font-semibold h-10 px-4 cursor-pointer"
             onPress={() => setIsFiltersDrawerOpen(true)}
           >
             <SlidersHorizontal className="w-4 h-4 text-primary" />

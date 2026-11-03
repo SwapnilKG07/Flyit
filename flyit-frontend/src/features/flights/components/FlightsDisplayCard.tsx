@@ -42,11 +42,11 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
                     </div>
                 </div>
                 {/* FLIGHT TIMELINE SECTION */}
-                <div className='flex flex-row items-center justify-between mx-4 mt-6 mb-4'>
+                <div className='flex flex-row items-center justify-between mx-1 sm:mx-4 mt-4 sm:mt-6 mb-3 sm:mb-4'>
 
                     {/* Departure Block */}
-                    <div className='flex flex-col items-center min-w-[60px]'>
-                        <Typography type="body" className="text-3xl font-bold text-foreground leading-none mb-1">
+                    <div className='flex flex-col items-center min-w-[50px] sm:min-w-[60px]'>
+                        <Typography type="body" className="text-2xl sm:text-3xl font-bold text-foreground leading-none mb-1">
                             {(() => {
                                 if (!data.departureDateTime) return '';
                                 const d = new Date(data.departureDateTime);
@@ -59,9 +59,9 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
                     </div>
 
                     {/* Timeline Graphic Block */}
-                    <div className='flex flex-col items-center flex-1 px-4'>
+                    <div className='flex flex-col items-center flex-1 px-2 sm:px-4'>
                         {/* Duration */}
-                        <Typography type="body" className="text-on-surface-variant text-sm font-medium mb-1">
+                        <Typography type="body" className="text-on-surface-variant text-xs sm:text-sm font-medium mb-1">
                             {(() => {
                                 // Use backend value if it's not null/empty
                                 if (data.formatedDuration) return data.formatedDuration;
@@ -83,7 +83,7 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
                         <div className="flex flex-row items-center w-full">
                             <div className="w-1.5 h-1.5 rounded-full border-[1.5px] border-outline-variant"></div>
                             <div className="flex-1 h-px bg-outline-variant opacity-50"></div>
-                            <div className="text-outline-variant px-2 text-sm">✈</div>
+                            <div className="text-outline-variant px-1 sm:px-2 text-xs sm:text-sm">✈</div>
                             <div className="flex-1 h-px bg-outline-variant opacity-50"></div>
                             <div className="w-1.5 h-1.5 rounded-full border-[1.5px] border-outline-variant"></div>
                         </div>
@@ -97,17 +97,15 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
                     </div>
 
                     {/* Arrival Block */}
-                    <div className='flex flex-col items-center min-w-[60px]'>
+                    <div className='flex flex-col items-center min-w-[50px] sm:min-w-[60px]'>
                         <div className="flex flex-row items-start">
-                            <Typography type="body" className="text-3xl font-bold text-foreground leading-none mb-1">
+                            <Typography type="body" className="text-2xl sm:text-3xl font-bold text-foreground leading-none mb-1">
                                 {(() => {
                                     if (!data.arrivalDateTime) return '';
                                     const d = new Date(data.arrivalDateTime);
                                     return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
                                 })()}
                             </Typography>
-                            {/* Optional +1 day indicator if you calculate it! */}
-                            {/* <span className="text-primary text-xs font-bold ml-0.5 mt-[-2px]">+1</span> */}
                         </div>
                         <Typography type="body" className="text-on-surface-variant text-sm font-medium">
                             {data.arrivalAirport.iataCode}
@@ -124,53 +122,57 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
                 return (
                     <>
                         <div className="hidden md:block w-px self-stretch bg-outline-variant opacity-30 mx-2"></div>
-                        <div className='w-full md:w-[220px] flex flex-col justify-center items-center gap-1.5 md:min-w-[200px]'>
-                            <Typography type="body" className="text-on-surface-variant text-xs font-semibold">
-                                One way per person
-                            </Typography>
-
-                            <Typography type="h2" className="text-primary font-bold text-3xl mb-1">
-                                ₹{data.economyPrice ?? 0}
-                            </Typography>
-
-                            {isBookable && (
-                                <Button 
-                                    onPress={() => navigate(`/book/${data.id}?passengers=${passengers}`)} 
-                                    className="text-base font-bold w-full max-w-[180px] bg-primary text-on-primary rounded-md h-11 cursor-pointer hover:bg-primary/90 transition-colors shadow-xs"
-                                >
-                                    Book Now
-                                </Button>
-                            )}
-
-                            {isSoldOut && (
-                                <Button 
-                                    isDisabled 
-                                    className="text-sm font-bold w-full max-w-[180px] bg-danger/10 text-danger border border-danger/30 rounded-md h-11 cursor-not-allowed"
-                                >
-                                    Sold Out
-                                </Button>
-                            )}
-
-                            {!isAircraftAssigned && (
-                                <Button 
-                                    isDisabled 
-                                    className="text-sm font-bold w-full max-w-[180px] bg-surface-variant text-outline rounded-md h-11 cursor-not-allowed"
-                                >
-                                    Aircraft Pending
-                                </Button>
-                            )}
-
-                            {isBookable && data.availableSeats !== undefined && data.availableSeats > 0 && data.availableSeats <= 8 && (
-                                <span className="text-[11px] text-danger font-semibold mt-0.5">
-                                    Only {data.availableSeats} seat{data.availableSeats === 1 ? '' : 's'} left!
-                                </span>
-                            )}
-
-                            <div className="flex items-center justify-center gap-1.5 mt-1 text-on-surface-variant">
-                                <span className="text-xs opacity-70">💼</span>
-                                <Typography type="body" className="text-xs font-semibold">
-                                    Cabin Bag Included
+                        <div className='w-full md:w-[220px] md:min-w-[200px] flex flex-row md:flex-col justify-between md:justify-center items-center gap-2 border-t md:border-t-0 border-outline-variant/30 pt-3 md:pt-0 mt-2 md:mt-0'>
+                            <div className="flex flex-col items-start md:items-center">
+                                <Typography type="body" className="text-on-surface-variant text-[11px] sm:text-xs font-semibold">
+                                    One way per person
                                 </Typography>
+
+                                <Typography type="h2" className="text-primary font-bold text-2xl sm:text-3xl mb-0.5 md:mb-1">
+                                    ₹{data.economyPrice ?? 0}
+                                </Typography>
+
+                                {isBookable && data.availableSeats !== undefined && data.availableSeats > 0 && data.availableSeats <= 8 && (
+                                    <span className="text-[11px] text-danger font-semibold">
+                                        Only {data.availableSeats} seat{data.availableSeats === 1 ? '' : 's'} left!
+                                    </span>
+                                )}
+                            </div>
+
+                            <div className="flex flex-col items-end md:items-center gap-1">
+                                {isBookable && (
+                                    <Button 
+                                        onPress={() => navigate(`/book/${data.id}?passengers=${passengers}`)} 
+                                        className="text-sm sm:text-base font-bold w-28 sm:w-36 md:w-full md:max-w-[180px] bg-primary text-on-primary rounded-md h-10 sm:h-11 cursor-pointer hover:bg-primary/90 transition-colors shadow-xs"
+                                    >
+                                        Book Now
+                                    </Button>
+                                )}
+
+                                {isSoldOut && (
+                                    <Button 
+                                        isDisabled 
+                                        className="text-xs sm:text-sm font-bold w-28 sm:w-36 md:w-full md:max-w-[180px] bg-danger/10 text-danger border border-danger/30 rounded-md h-10 sm:h-11 cursor-not-allowed"
+                                    >
+                                        Sold Out
+                                    </Button>
+                                )}
+
+                                {!isAircraftAssigned && (
+                                    <Button 
+                                        isDisabled 
+                                        className="text-xs sm:text-sm font-bold w-28 sm:w-36 md:w-full md:max-w-[180px] bg-surface-variant text-outline rounded-md h-10 sm:h-11 cursor-not-allowed"
+                                    >
+                                        Aircraft Pending
+                                    </Button>
+                                )}
+
+                                <div className="hidden sm:flex items-center justify-center gap-1.5 text-on-surface-variant">
+                                    <span className="text-xs opacity-70">💼</span>
+                                    <Typography type="body" className="text-xs font-semibold">
+                                        Cabin Bag Included
+                                    </Typography>
+                                </div>
                             </div>
                         </div>
                     </>
