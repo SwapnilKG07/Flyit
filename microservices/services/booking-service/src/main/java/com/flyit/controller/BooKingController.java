@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/api/bookings")
@@ -63,5 +64,15 @@ public class BookingController {
     public ResponseEntity<BookingResponse> getBookingByReference(
             @PathVariable("bookingReference") String bookingReference) throws Exception {
         return ResponseEntity.ok(bookingService.getBookingByReference(bookingReference));
+    }
+
+    @GetMapping("/recent")
+    public ResponseEntity<List<BookingResponse>> getRecentBookings() {
+        return ResponseEntity.ok(bookingService.getRecentBookings());
+    }
+
+    @GetMapping("/stats")
+    public ResponseEntity<Map<String, Object>> getBookingStats() {
+        return ResponseEntity.ok(bookingService.getBookingStats());
     }
 }

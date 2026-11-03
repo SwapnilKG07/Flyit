@@ -128,6 +128,27 @@ export interface AirlineResponse {
     updatedAt?: string;
 }
 
+export interface AirlineRequest {
+    name: string;
+    iataCode: string;
+    icaoCode: string;
+    alias?: string;
+    logoUrl?: string;
+    website?: string;
+    status?: AirlineStatus;
+    alliance?: string;
+    headquarterCityId?: number;
+    supportEmail?: string;
+    supportPhone?: string;
+    supportHours?: string;
+}
+
+export interface BookingStats {
+    totalRevenue: number;
+    activeBookings: number;
+    totalBookings: number;
+}
+
 export interface FlightResponse {
     id: number;
     flightNumber: string;

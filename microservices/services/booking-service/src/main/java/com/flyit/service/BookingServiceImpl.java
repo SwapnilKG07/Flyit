@@ -17,7 +17,9 @@ import jakarta.transaction.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Service
@@ -183,5 +185,23 @@ public class BookingServiceImpl {
                 .passengers(booking.getPassengers())
                 .flightInstance(flightInstance)
                 .build();
+    }
+
+    public List<BookingResponse> getRecentBookings() {
+        return bookingRepository.findTop10ByOrderByIdDesc()
+                .stream()
+                .map(this::mapToBookingResponse)
+                .toList();
+    }
+
+    public Map<String, Object> getBookingStats() {
+        Map<String, Object> stats = new HashMap<>();
+        Double revenue = bookingRepository.sumConfirmedRevenue();
+        long activeBookings = bookingRepository.countByStatus("CONFIRMED");
+        long totalBookings = bookingRepository.count();
+        stats.put("totalRevenue", revenue != null ? revenue : 0.0);
+        stats.put("activeBookings", activeBookings);
+        stats.put("totalBookings", totalBookings);
+        return stats;
     }
 }

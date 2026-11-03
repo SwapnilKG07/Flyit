@@ -31,3 +31,13 @@ export const getStatusLabel = (status: AirlineStatus) => {
         case 'BANNED':   return 'Banned';
     }
 };
+
+export const getMyAirline = async (): Promise<AirlineResponse> => {
+    const res = await apiClient.get<AirlineResponse>('/airline/admin');
+    return res.data;
+};
+
+export const updateMyAirline = async (data: any): Promise<AirlineResponse> => {
+    const res = await apiClient.put<AirlineResponse>('/airline', data);
+    return res.data;
+};

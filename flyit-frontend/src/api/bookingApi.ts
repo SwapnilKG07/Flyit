@@ -36,5 +36,15 @@ export const bookingApi = {
             params: { flightInstanceId, seatId }
         });
         return response.data;
+    },
+
+    getRecentBookings: async (): Promise<BookingResponse[]> => {
+        const response = await apiClient.get<BookingResponse[]>('/bookings/recent');
+        return response.data;
+    },
+
+    getBookingStats: async (): Promise<{ totalRevenue: number; activeBookings: number; totalBookings: number }> => {
+        const response = await apiClient.get<{ totalRevenue: number; activeBookings: number; totalBookings: number }>('/bookings/stats');
+        return response.data;
     }
 };
