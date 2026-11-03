@@ -228,10 +228,10 @@ export interface AircraftRequest {
 
 export interface FlightScheduleRequest {
     flightId: number;
-    departureTime: string; 
+    departureTime: string;
     arrivalTime: string;
-    operatingDays: string[]; 
-    startDate: string; 
+    operatingDays: string[];
+    startDate: string;
     endDate: string;
 }
 
@@ -278,4 +278,44 @@ export interface FlightSeatResponse {
     hasExtraLegroom: boolean;
     isWindow: boolean;
     isAisle: boolean;
-}
+}
+
+export interface PassengerRequest {
+    firstName: string;
+    lastName: string;
+    gender: "MALE" | "FEMALE";
+    age?: string | number; // Adding age as requested
+    documentNumber?: string; // Notice the "?" makes it optional in TypeScript!
+    seatId: number | null; // For now, we will just send 0 or null if they haven't picked a seat yet!
+    seatCode?: string;
+}
+
+export interface BookingRequest {
+    flightInstanceId: number;
+    seatClass: "ECONOMY" | "BUSINESS" | "FIRST";
+    passengers: PassengerRequest[];
+}
+
+export interface PassengerResponse {
+    id: number;
+    firstName: string;
+    lastName: string;
+    gender: "MALE" | "FEMALE";
+    age?: number;
+    documentNumber?: string;
+    seatId: number;
+    seatCode?: string;
+}
+
+export interface BookingResponse {
+    id: number;
+    bookingReference: string;
+    userId: number;
+    flightInstanceId: number;
+    seatClass: "ECONOMY" | "BUSINESS" | "FIRST";
+    totalPrice: number;
+    status: string;
+    passengers: PassengerResponse[];
+    flightInstance?: FlightInstanceResponse;
+}
+
