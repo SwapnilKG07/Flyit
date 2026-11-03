@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import toast from 'react-hot-toast';
-import { getMyAirline, updateMyAirline } from '../../api/airlineApi';
+import { getMyAirline, updateMyAirline, createMyAirline } from '../../api/airlineApi';
 import type { AirlineResponse, AirlineRequest } from '../../types';
 import { 
     Pencil, 
@@ -48,8 +48,9 @@ const MyAirlineDetail: React.FC = () => {
             setSupportEmail(data.support?.email || '');
             setSupportPhone(data.support?.phone || '');
             setSupportHours(data.support?.hours || '');
-        } catch (err: any) {
-            toast.error(err?.response?.data?.message || 'Failed to load airline details');
+        } catch {
+            // No airline created yet - prompt owner to complete onboarding
+            setAirline(null);
         } finally {
             setLoading(false);
         }
@@ -58,6 +59,37 @@ const MyAirlineDetail: React.FC = () => {
     useEffect(() => {
         fetchAirline();
     }, []);
+
+    const handleCreateAirline = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!name.trim() || !iataCode.trim() || !icaoCode.trim()) {
+            toast.error('Airline Name, 2-letter IATA code, and 3-letter ICAO code are required.');
+            return;
+        }
+        setSaving(true);
+        try {
+            const request: AirlineRequest = {
+                name: name.trim(),
+                alias: alias.trim() || undefined,
+                iataCode: iataCode.trim().toUpperCase(),
+                icaoCode: icaoCode.trim().toUpperCase(),
+                alliance: alliance.trim() || undefined,
+                logoUrl: logoUrl.trim() || undefined,
+                website: website.trim() || undefined,
+                supportEmail: supportEmail.trim() || undefined,
+                supportPhone: supportPhone.trim() || undefined,
+                supportHours: supportHours.trim() || undefined,
+                status: 'ACTIVE' as any,
+            };
+            const created = await createMyAirline(request);
+            setAirline(created);
+            toast.success('Congratulations! Your airline profile has been registered successfully.');
+        } catch (err: any) {
+            toast.error(err?.response?.data?.message || 'Failed to create airline profile.');
+        } finally {
+            setSaving(false);
+        }
+    };
 
     const handleSave = async (sectionName: string) => {
         if (!airline) return;
@@ -95,6 +127,152 @@ const MyAirlineDetail: React.FC = () => {
             <div className="flex flex-col items-center justify-center py-24 text-outline">
                 <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
                 <p className="text-sm font-semibold">Loading airline profile...</p>
+            </div>
+        );
+    }
+
+    if (!airline) {
+        return (
+            <div className="max-w-3xl mx-auto space-y-6 pb-12">
+                <div>
+                    <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Welcome to Flyit</h1>
+                    <p className="text-sm text-outline mt-1">Register your airline to start configuring fleet, routes, and schedules.</p>
+                </div>
+
+                <div className="bg-surface border border-outline-variant/30 rounded-2xl p-6 sm:p-8 shadow-sm">
+                    <form onSubmit={handleCreateAirline} className="space-y-5">
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-1">
+                                    Airline Name *
+                                </label>
+                                <input
+                                    type="text"
+                                    value={name}
+                                    onChange={(e) => setName(e.target.value)}
+                                    placeholder="e.g. JetStream Airways"
+                                    required
+                                    className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-foreground text-sm focus:border-primary focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-1">
+                                    Known As / Alias
+                                </label>
+                                <input
+                                    type="text"
+                                    value={alias}
+                                    onChange={(e) => setAlias(e.target.value)}
+                                    placeholder="e.g. JetStream"
+                                    className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-foreground text-sm focus:border-primary focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-1">
+                                    IATA Code (2 chars) *
+                                </label>
+                                <input
+                                    type="text"
+                                    maxLength={2}
+                                    value={iataCode}
+                                    onChange={(e) => setIataCode(e.target.value.toUpperCase())}
+                                    placeholder="e.g. JS"
+                                    required
+                                    className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-foreground text-sm font-mono uppercase focus:border-primary focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-1">
+                                    ICAO Code (3 chars) *
+                                </label>
+                                <input
+                                    type="text"
+                                    maxLength={3}
+                                    value={icaoCode}
+                                    onChange={(e) => setIcaoCode(e.target.value.toUpperCase())}
+                                    placeholder="e.g. JST"
+                                    required
+                                    className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-foreground text-sm font-mono uppercase focus:border-primary focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-1">
+                                    Official Website
+                                </label>
+                                <input
+                                    type="url"
+                                    value={website}
+                                    onChange={(e) => setWebsite(e.target.value)}
+                                    placeholder="https://jetstream.example.com"
+                                    className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-foreground text-sm focus:border-primary focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-1">
+                                    Logo URL
+                                </label>
+                                <input
+                                    type="url"
+                                    value={logoUrl}
+                                    onChange={(e) => setLogoUrl(e.target.value)}
+                                    placeholder="https://example.com/logo.png"
+                                    className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-foreground text-sm focus:border-primary focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-1">
+                                    Support Email
+                                </label>
+                                <input
+                                    type="email"
+                                    value={supportEmail}
+                                    onChange={(e) => setSupportEmail(e.target.value)}
+                                    placeholder="support@jetstream.example.com"
+                                    className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-foreground text-sm focus:border-primary focus:outline-none"
+                                />
+                            </div>
+
+                            <div>
+                                <label className="text-xs font-bold text-foreground uppercase tracking-wider block mb-1">
+                                    Support Phone
+                                </label>
+                                <input
+                                    type="tel"
+                                    value={supportPhone}
+                                    onChange={(e) => setSupportPhone(e.target.value)}
+                                    placeholder="+1 800 555 0199"
+                                    className="w-full h-10 px-3 rounded-lg border border-outline-variant bg-surface text-foreground text-sm focus:border-primary focus:outline-none"
+                                />
+                            </div>
+                        </div>
+
+                        <div className="pt-4 border-t border-outline-variant/30 flex justify-end">
+                            <button
+                                type="submit"
+                                disabled={saving}
+                                className="px-6 h-11 bg-primary text-on-primary font-bold rounded-lg cursor-pointer hover:bg-primary/90 transition-all flex items-center gap-2 shadow-xs disabled:opacity-50"
+                            >
+                                {saving ? (
+                                    <>
+                                        <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                                        <span>Registering...</span>
+                                    </>
+                                ) : (
+                                    <>
+                                        <Save className="w-4 h-4" />
+                                        <span>Complete Registration</span>
+                                    </>
+                                )}
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         );
     }

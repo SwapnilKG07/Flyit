@@ -37,6 +37,11 @@ export const getMyAirline = async (): Promise<AirlineResponse> => {
     return res.data;
 };
 
+export const createMyAirline = async (data: any): Promise<AirlineResponse> => {
+    const res = await apiClient.post<AirlineResponse>('/airline', data);
+    return res.data;
+};
+
 export const updateMyAirline = async (data: any): Promise<AirlineResponse> => {
     const res = await apiClient.put<AirlineResponse>('/airline', data);
     return res.data;

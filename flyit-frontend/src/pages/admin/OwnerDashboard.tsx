@@ -107,48 +107,7 @@ const OwnerDashboard: React.FC = () => {
     }, [todayStr]);
 
     // Fallback recent bookings if none yet booked in local database
-    const displayedBookings = recentBookings.length > 0 ? recentBookings.slice(0, 5) : [
-        {
-            id: 101,
-            bookingReference: 'FL8921',
-            userId: 1,
-            flightInstanceId: 711,
-            seatClass: 'Business',
-            totalPrice: 18000,
-            status: 'CONFIRMED',
-            passengers: [{ firstName: 'John', lastName: 'Doe', seatCode: '1A' } as any]
-        },
-        {
-            id: 102,
-            bookingReference: 'FL9034',
-            userId: 2,
-            flightInstanceId: 711,
-            seatClass: 'First',
-            totalPrice: 30000,
-            status: 'CONFIRMED',
-            passengers: [{ firstName: 'Alice', lastName: 'Smith', seatCode: '2F' } as any]
-        },
-        {
-            id: 103,
-            bookingReference: 'FL9145',
-            userId: 3,
-            flightInstanceId: 455,
-            seatClass: 'Economy',
-            totalPrice: 6000,
-            status: 'CONFIRMED',
-            passengers: [{ firstName: 'Michael', lastName: 'Johnson', seatCode: '12C' } as any]
-        },
-        {
-            id: 104,
-            bookingReference: 'FL9256',
-            userId: 4,
-            flightInstanceId: 552,
-            seatClass: 'Premium',
-            totalPrice: 9500,
-            status: 'CONFIRMED',
-            passengers: [{ firstName: 'Emma', lastName: 'Wilson', seatCode: '4D' } as any]
-        }
-    ];
+    const displayedBookings = recentBookings.slice(0, 5);
 
     const getPassengerName = (b: any) => {
         if (b.passengers && b.passengers.length > 0) {
@@ -188,6 +147,30 @@ const OwnerDashboard: React.FC = () => {
 
     return (
         <div className="max-w-7xl mx-auto space-y-6 pb-12">
+            {/* First-time Airline Owner Onboarding Banner */}
+            {!airline && (
+                <div className="p-5 rounded-2xl bg-primary/10 border border-primary/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                    <div className="flex items-center gap-3.5">
+                        <div className="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0">
+                            <Plane className="w-5 h-5" />
+                        </div>
+                        <div>
+                            <h3 className="font-bold text-foreground text-sm sm:text-base">Complete Your Airline Profile</h3>
+                            <p className="text-xs text-outline mt-0.5">
+                                Register your airline identity, IATA codes, and branding to activate operations and flight scheduling.
+                            </p>
+                        </div>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={() => navigate(ROUTES.AIRLINE_DETAILS)}
+                        className="bg-primary text-on-primary font-bold text-xs rounded-lg px-4 h-10 shrink-0 cursor-pointer shadow-xs flex items-center gap-1.5 hover:bg-primary/90 transition-all"
+                    >
+                        <span>Set Up Airline</span>
+                        <ArrowRight className="w-4 h-4" />
+                    </button>
+                </div>
+            )}
             {/* Header: Title, Welcome & Refresh Button */}
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
