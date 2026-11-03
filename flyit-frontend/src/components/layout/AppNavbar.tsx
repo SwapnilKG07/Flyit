@@ -3,7 +3,7 @@ import { Button } from '@heroui/react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../hooks/useTheme'
-import { Moon, Sun, Ticket, LogOut, LayoutDashboard, Search } from 'lucide-react'
+import { Moon, Sun, Ticket, LogOut, LayoutDashboard, Search, User as UserIcon } from 'lucide-react'
 import FlyitLogo from '../ui/FlyitLogo'
 
 const AppNavbar: React.FC = () => {
@@ -49,6 +49,14 @@ const AppNavbar: React.FC = () => {
             >
               <Ticket className="w-4 h-4 text-primary shrink-0" />
               <span className="hidden sm:inline">My Bookings</span>
+            </Button>
+            <Button
+              variant="secondary"
+              className="font-bold rounded-md bg-surface-variant text-tertiary hover:bg-outline-variant/40 flex items-center gap-1.5 px-2.5 sm:px-3 h-8 sm:h-9 text-xs sm:text-sm cursor-pointer"
+              onPress={() => navigate('/profile')}
+            >
+              <UserIcon className="w-4 h-4 text-primary shrink-0" />
+              <span className="hidden sm:inline">Profile</span>
             </Button>
             {user?.user?.role === 'ROLE_AIRLINE_OWNER' && (
               <Button

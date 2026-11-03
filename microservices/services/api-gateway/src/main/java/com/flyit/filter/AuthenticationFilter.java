@@ -52,12 +52,21 @@ public class AuthenticationFilter extends AbstractGatewayFilterFactory<Authentic
                     // Note: "userid" is lowercase because that's how it's serialized in the JWT you pasted earlier
                     String userId = String.valueOf(claims.get("userid"));
                     String role = claims.get("authorities", String.class);
+                    String email = claims.get("email", String.class);
+                    if (email == null) {
+                        email = claims.getSubject();
+                    }
+
+                    final String userEmail = email;
 
                     org.springframework.http.server.reactive.ServerHttpRequest modifiedRequest = exchange.getRequest()
                             .mutate()
                             .headers(httpHeaders -> {
                                 httpHeaders.set("X-User-Id", userId);
-                                httpHeaders.set("X-User-Role", role);
+                                httpHeaders.set("X-User-Role", role != null ? role : "");
+                                if (userEmail != null) {
+                                    httpHeaders.set("X-User-Email", userEmail);
+                                }
                             })
                             .build();
 

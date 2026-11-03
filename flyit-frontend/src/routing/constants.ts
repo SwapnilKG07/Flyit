@@ -14,5 +14,6 @@ export const ROUTES = {
     //Booking
     BOOK_FLIGHT: '/book/:flightInstanceId',
     MY_BOOKINGS: '/my-bookings',
-    MANAGE_BOOKING: '/manage-booking'
+    MANAGE_BOOKING: '/manage-booking',
+    PROFILE: '/profile'
 }
