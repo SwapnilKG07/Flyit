@@ -24,6 +24,7 @@ public class AircraftServiceImpl implements AircraftService {
     private final AircraftRepository aircraftRepository;
     private final AirlineRepository airlineRepository;
     private final AirportClient airportClient;
+
     @Override
     public AircraftResponse createAircraft(AircraftRequest request, Long ownerId) throws Exception {
         Airline airline = airlineRepository.findFirstByOwnerId(ownerId).orElseThrow(() -> new Exception("Airline does not exists"));
@@ -32,54 +33,60 @@ public class AircraftServiceImpl implements AircraftService {
             throw new Exception("Code already exists with another aircraft");
         }
         if (aircraft.getSeatingCapacity() < aircraft.getTotalSeats()) {
-            throw new Exception("Seating capacity cant't exceed to total seat");
+            throw new Exception("Seating capacity cannot exceed total seats");
         }
-        AirportResponse airportResponse=airportClient.getAirportById(aircraft.getCurrentAirportId());
+        AirportResponse airportResponse = airportClient.getAirportById(aircraft.getCurrentAirportId());
 
-        return AircraftMapper.toResponse(aircraftRepository.save(aircraft),airportResponse);
+        return AircraftMapper.toResponse(aircraftRepository.save(aircraft), airportResponse);
     }
 
     @Override
     public AircraftResponse getById(Long id) throws Exception {
-        Aircraft aircraft=aircraftRepository.findById(id).orElseThrow(() -> new Exception("Aircraft not exists with id"));
-        AirportResponse airportResponse=airportClient.getAirportById(aircraft.getCurrentAirportId());
+        Aircraft aircraft = aircraftRepository.findById(id).orElseThrow(() -> new Exception("Aircraft not exists with id"));
+        AirportResponse airportResponse = airportClient.getAirportById(aircraft.getCurrentAirportId());
 
-        return AircraftMapper.toResponse(aircraft,airportResponse);
+        return AircraftMapper.toResponse(aircraft, airportResponse);
     }
 
     @Override
     public List<AircraftResponse> listAllAircraftByOwner(Long ownerId) throws Exception {
         Airline airline = airlineRepository.findFirstByOwnerId(ownerId).orElseThrow(() -> new Exception("Airline does not exists"));
         return aircraftRepository.findByAirlineId(airline.getId()).stream().map(aircraft -> {
-            AirportResponse airportResponse=airportClient.getAirportById(aircraft.getCurrentAirportId());
-            return AircraftMapper.toResponse(aircraft,airportResponse);
+            AirportResponse airportResponse = airportClient.getAirportById(aircraft.getCurrentAirportId());
+            return AircraftMapper.toResponse(aircraft, airportResponse);
         }).toList();
     }
 
     @Override
-    public AircraftResponse updateAircraft(AircraftRequest request, Long ownerId,Long id) throws Exception {
+    public AircraftResponse updateAircraft(AircraftRequest request, Long ownerId, Long id) throws Exception {
         Airline airline = airlineRepository.findFirstByOwnerId(ownerId).orElseThrow(() -> new Exception("Airline does not exists"));
-        Aircraft aircraft=aircraftRepository.findByIdAndAirlineId(id,airline.getId());
-        if(aircraft==null){
+        Aircraft aircraft = aircraftRepository.findByIdAndAirlineId(id, airline.getId());
+        if (aircraft == null) {
             throw new Exception("Aircraft not exists with id");
         }
-        AircraftMapper.updateEntity(aircraft,request,airline);
-        if (aircraft.getSeatingCapacity() < aircraft.getTotalSeats()) {
-            throw new Exception("Seating capacity cant't exceed to total seat");
-        }
-        if(request.getCode()!=null && !aircraft.getCode().equals(request.getCode())&&aircraftRepository.existsByCode(aircraft.getCode())){
-            throw new Exception("Code already exists with another aircraft");
-        }
-        AirportResponse airportResponse=airportClient.getAirportById(aircraft.getCurrentAirportId());
 
-        return AircraftMapper.toResponse(aircraftRepository.save(aircraft),airportResponse);
+        // Check code uniqueness BEFORE mutating the aircraft entity
+        if (request.getCode() != null && !request.getCode().equalsIgnoreCase(aircraft.getCode())) {
+            if (aircraftRepository.existsByCodeAndIdNot(request.getCode(), id)) {
+                throw new Exception("Code already exists with another aircraft");
+            }
+        }
+
+        AircraftMapper.updateEntity(aircraft, request, airline);
+        if (aircraft.getSeatingCapacity() < aircraft.getTotalSeats()) {
+            throw new Exception("Seating capacity cannot exceed total seats");
+        }
+
+        AirportResponse airportResponse = airportClient.getAirportById(aircraft.getCurrentAirportId());
+
+        return AircraftMapper.toResponse(aircraftRepository.save(aircraft), airportResponse);
     }
 
     @Override
     public void deleteAircraft(Long id, Long ownerId) throws Exception {
         Airline airline = airlineRepository.findFirstByOwnerId(ownerId).orElseThrow(() -> new Exception("Airline does not exists"));
-        Aircraft aircraft=aircraftRepository.findByIdAndAirlineId(id,airline.getId());
-        if(aircraft==null){
+        Aircraft aircraft = aircraftRepository.findByIdAndAirlineId(id, airline.getId());
+        if (aircraft == null) {
             throw new Exception("Aircraft not exists with id");
         }
         aircraftRepository.delete(aircraft);
@@ -88,8 +95,8 @@ public class AircraftServiceImpl implements AircraftService {
     @Override
     public SeatMapResponse getAircraftSeatMap(Long id, Long ownerId) throws Exception {
         Airline airline = airlineRepository.findFirstByOwnerId(ownerId).orElseThrow(() -> new Exception("Airline does not exists"));
-        Aircraft aircraft=aircraftRepository.findByIdAndAirlineId(id,airline.getId());
-        if(aircraft==null){
+        Aircraft aircraft = aircraftRepository.findByIdAndAirlineId(id, airline.getId());
+        if (aircraft == null) {
             throw new Exception("Aircraft not exists with id");
         }
         return AircraftMapper.toSeatMapResponse(aircraft);
