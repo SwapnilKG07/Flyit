@@ -1,11 +1,9 @@
-import { useCallback, useEffect, useState } from "react"
-import type { FlightScheduleRequest, FlightScheduleResponse, PageResponse } from "../../../types"
+import { useCallback, useEffect, useState } from "react";
+import type { FlightScheduleRequest, FlightScheduleResponse, PageResponse } from "../../../types";
 import { scheduleApi } from "../../../api/scheduleApi";
 import axios from "axios";
 
-
 export const useGetSchedulesByFlightId = (flightId: number | undefined) => {
-
      const [schedules, setSchedules] = useState<PageResponse<FlightScheduleResponse>>();
      const [loading, setLoading] = useState(false);
      const [error, setError] = useState<string>();
@@ -29,14 +27,11 @@ export const useGetSchedulesByFlightId = (flightId: number | undefined) => {
                     }
                } catch (error) {
                     if (axios.isAxiosError(error)) {
-                         // Safe access to server response errors (e.g., 400, 404, 500)
                          const serverMessage = error.response?.data?.message || error.response?.data;
-                         const fallbackMessage = error.message; // e.g., "Network Error" or "Request failed with status code 404"
-
-                         // Set the error to the server's message if it exists, otherwise use fallback
-                         setError(typeof serverMessage === 'string' ? serverMessage : fallbackMessage);
+                         const fallbackMessage = error.message;
+                         const finalError = typeof serverMessage === 'string' ? serverMessage : fallbackMessage;
+                         setError(finalError);
                     } else {
-                         // Handles standard JavaScript errors (e.g., code crash, syntax issues)
                          const genericError = error as Error;
                          setError(genericError.message || "An unexpected error occurred.");
                     }
@@ -46,36 +41,51 @@ export const useGetSchedulesByFlightId = (flightId: number | undefined) => {
                }
           },
           [flightId],
-     )
+     );
 
      useEffect(() => {
           getSchedulesByFlightId();
-     }, [getSchedulesByFlightId])
+     }, [getSchedulesByFlightId]);
 
-     return { schedules, loading, error, refetch: getSchedulesByFlightId }
-
-}
-
+     return { schedules, loading, error, refetch: getSchedulesByFlightId };
+};
 
 export const useCreateSchedule = () => {
      const createSchedule = async (flightScheduleRequest: FlightScheduleRequest) => {
           try {
-               const createShceduleResponse = await scheduleApi.createSchedule(flightScheduleRequest);
-               return { data: createShceduleResponse, success: true, error: undefined }
-
+               const createScheduleResponse = await scheduleApi.createSchedule(flightScheduleRequest);
+               return { data: createScheduleResponse, success: true, error: undefined };
           } catch (error) {
                if (axios.isAxiosError(error)) {
                     const serverMessage = error.response?.data?.message || error.response?.data;
                     const fallbackMessage = error.message;
                     const finalError = typeof serverMessage === 'string' ? serverMessage : fallbackMessage;
-
                     return { success: false, error: finalError };
                } else {
                     return { success: false, error: "Unexpected error while creating schedule." };
                }
           }
-     }
+     };
      return createSchedule;
+};
+
+export const useUpdateSchedule = () => {
+     const updateSchedule = async (id: number, flightScheduleRequest: FlightScheduleRequest) => {
+          try {
+               const updateScheduleResponse = await scheduleApi.updateSchedule(id, flightScheduleRequest);
+               return { data: updateScheduleResponse, success: true, error: undefined };
+          } catch (error) {
+               if (axios.isAxiosError(error)) {
+                    const serverMessage = error.response?.data?.message || error.response?.data;
+                    const fallbackMessage = error.message;
+                    const finalError = typeof serverMessage === 'string' ? serverMessage : fallbackMessage;
+                    return { success: false, error: finalError };
+               } else {
+                    return { success: false, error: "Unexpected error while updating schedule." };
+               }
+          }
+     };
+     return updateSchedule;
 };
 
 export const useDeleteSchedule = () => {

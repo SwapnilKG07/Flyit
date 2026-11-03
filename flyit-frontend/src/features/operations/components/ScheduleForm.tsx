@@ -3,7 +3,7 @@ import { useForm, Controller } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Input, Switch, TextField, Label, Typography } from '@heroui/react';
 import { scheduleSchema, type ScheduleFormValues } from '../schema/scheduleSchema';
-import { useCreateSchedule } from '../hooks/scheduleOperations';
+import { useCreateSchedule, useUpdateSchedule } from '../hooks/scheduleOperations';
 import toast from 'react-hot-toast';
 import type { FlightScheduleRequest } from '../../../types';
 
@@ -18,22 +18,24 @@ const DAYS_OF_WEEK = [
 ];
 
 const getFormValues = (initialData: any | null): ScheduleFormValues => ({
-    departureTime: initialData?.departureTime || "",
-    arrivalTime: initialData?.arrivalTime || "",
+    departureTime: initialData?.departureTime ? initialData.departureTime.slice(0, 5) : "",
+    arrivalTime: initialData?.arrivalTime ? initialData.arrivalTime.slice(0, 5) : "",
     startDate: initialData?.startDate || "",
     endDate: initialData?.endDate || "",
     operatingDays: initialData?.operatingDays || [],
 });
 
 interface ScheduleFormProps {
-    initialData: any | null;
+    initialData?: any | null;
+    scheduleId?: number | null;
     flightId: number;
     onSubmit: (needRefresh: boolean) => void;
     setIsSubmitting: (isSubmitting: boolean) => void;
 }
 
 export const ScheduleForm: React.FC<ScheduleFormProps> = ({
-    initialData,
+    initialData = null,
+    scheduleId = null,
     flightId,
     onSubmit,
     setIsSubmitting
@@ -50,6 +52,7 @@ export const ScheduleForm: React.FC<ScheduleFormProps> = ({
     }, [formValues, reset]);
 
     const createSchedule = useCreateSchedule();
+    const updateSchedule = useUpdateSchedule();
 
     const handleFormSubmit = async (data: ScheduleFormValues) => {
         setIsSubmitting(true);
@@ -59,13 +62,18 @@ export const ScheduleForm: React.FC<ScheduleFormProps> = ({
                 ...data
             };
 
-            const result = await createSchedule(requestPayload);
+            let result;
+            if (scheduleId) {
+                result = await updateSchedule(scheduleId, requestPayload);
+            } else {
+                result = await createSchedule(requestPayload);
+            }
 
             if (result?.success) {
-                toast.success('Schedule created successfully!');
+                toast.success(scheduleId ? 'Schedule updated successfully!' : 'Schedule created successfully!');
                 onSubmit(true); // Close drawer & signal parent to refresh table
             } else {
-                toast.error(result?.error || 'Failed to create schedule');
+                toast.error(result?.error || 'Failed to save schedule');
                 console.error("Failed to save schedule API error:", result?.error);
             }
         } catch (error) {
@@ -99,9 +107,12 @@ export const ScheduleForm: React.FC<ScheduleFormProps> = ({
                                     />
                                 )}
                             />
-                            {errors.startDate && <span className="text-red-500 text-xs">{errors.startDate.message}</span>}
+                            {errors.startDate && (
+                                <span className="text-danger text-xs">{errors.startDate.message}</span>
+                            )}
                         </TextField>
                     </div>
+
                     <div className="flex-1 w-full">
                         <TextField isInvalid={!!errors.endDate} className="w-full flex flex-col gap-1">
                             <Label htmlFor="endDate">End Date</Label>
@@ -118,19 +129,21 @@ export const ScheduleForm: React.FC<ScheduleFormProps> = ({
                                     />
                                 )}
                             />
-                            {errors.endDate && <span className="text-red-500 text-xs">{errors.endDate.message}</span>}
+                            {errors.endDate && (
+                                <span className="text-danger text-xs">{errors.endDate.message}</span>
+                            )}
                         </TextField>
                     </div>
                 </div>
             </div>
 
-            {/* TIME DETAILS SECTION */}
+            {/* TIMINGS SECTION */}
             <div className="flex flex-col gap-3">
-                <Typography type='body' className="font-bold mb-2 text-primary text-sm">Time Details</Typography>
+                <Typography type='body' className="font-bold mb-2 text-primary text-sm">Timings</Typography>
                 <div className="flex gap-4 w-full">
                     <div className="flex-1 w-full">
                         <TextField isInvalid={!!errors.departureTime} className="w-full flex flex-col gap-1">
-                            <Label htmlFor="departureTime">Departure (HH:mm)</Label>
+                            <Label htmlFor="departureTime">Departure Time</Label>
                             <Controller
                                 name="departureTime"
                                 control={control}
@@ -144,12 +157,15 @@ export const ScheduleForm: React.FC<ScheduleFormProps> = ({
                                     />
                                 )}
                             />
-                            {errors.departureTime && <span className="text-red-500 text-xs">{errors.departureTime.message}</span>}
+                            {errors.departureTime && (
+                                <span className="text-danger text-xs">{errors.departureTime.message}</span>
+                            )}
                         </TextField>
                     </div>
+
                     <div className="flex-1 w-full">
                         <TextField isInvalid={!!errors.arrivalTime} className="w-full flex flex-col gap-1">
-                            <Label htmlFor="arrivalTime">Arrival (HH:mm)</Label>
+                            <Label htmlFor="arrivalTime">Arrival Time</Label>
                             <Controller
                                 name="arrivalTime"
                                 control={control}
@@ -163,64 +179,61 @@ export const ScheduleForm: React.FC<ScheduleFormProps> = ({
                                     />
                                 )}
                             />
-                            {errors.arrivalTime && <span className="text-red-500 text-xs">{errors.arrivalTime.message}</span>}
+                            {errors.arrivalTime && (
+                                <span className="text-danger text-xs">{errors.arrivalTime.message}</span>
+                            )}
                         </TextField>
                     </div>
                 </div>
             </div>
 
             {/* OPERATING DAYS SECTION */}
-            <div className="flex flex-col gap-3">
+            <div className="flex flex-col gap-2">
                 <Typography type='body' className="font-bold mb-2 text-primary text-sm">Operating Days</Typography>
+                
                 <Controller
                     name="operatingDays"
                     control={control}
-                    render={({ field: { value, onChange } }) => (
-                        <div className="flex gap-[10px]">
-                            {DAYS_OF_WEEK.map(day => {
-                                const isSelected = value.includes(day.key);
-                                const toggleDay = () => {
-                                    if (isSelected) {
-                                        onChange(value.filter((d: string) => d !== day.key));
-                                    } else {
-                                        onChange([...value, day.key]);
-                                    }
-                                };
-                                return (
-                                    <div 
-                                        key={day.key} 
-                                        onClick={toggleDay}
-                                        className={`w-[42px] h-[42px] rounded-full flex items-center justify-center text-sm font-medium cursor-pointer border transition-colors ${
-                                            isSelected 
-                                                ? 'border-primary text-primary' 
-                                                : 'border-outline-variant text-foreground hover:border-outline-variant hover:text-foreground'
-                                        }`}
-                                    >
-                                        {day.label[0]}
-                                    </div>
-                                );
-                            })}
-                        </div>
-                    )}
+                    render={({ field }) => {
+                        const activeDays: string[] = field.value || [];
+
+                        const handleToggle = (dayKey: string) => {
+                            const newDays = activeDays.includes(dayKey)
+                                ? activeDays.filter(d => d !== dayKey)
+                                : [...activeDays, dayKey];
+                            field.onChange(newDays);
+                        };
+
+                        return (
+                            <div className="flex flex-col gap-1">
+                                {DAYS_OF_WEEK.map((day) => {
+                                    const isSelected = activeDays.includes(day.key);
+                                    return (
+                                        <div
+                                            key={day.key}
+                                            className="flex justify-between items-center py-2 px-1 border-b border-outline-variant/30 last:border-b-0"
+                                        >
+                                            <span className="text-sm font-medium text-foreground">{day.label}</span>
+                                            <Switch
+                                                isSelected={isSelected}
+                                                onChange={() => handleToggle(day.key)}
+                                            >
+                                                <Switch.Content>
+                                                    <Switch.Control>
+                                                        <Switch.Thumb />
+                                                    </Switch.Control>
+                                                </Switch.Content>
+                                            </Switch>
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        );
+                    }}
                 />
                 {errors.operatingDays && (
-                    <span className="text-danger text-xs">{errors.operatingDays.message}</span>
+                    <span className="text-danger text-xs mt-1">{errors.operatingDays.message}</span>
                 )}
-            </div>
-
-            {/* STATUS SECTION */}
-            <div className="flex items-center justify-between w-full">
-                <Typography type='body' className="font-bold text-primary text-sm">Status</Typography>
-                <div className="flex items-center gap-3">
-                    <span className="text-sm font-medium text-foreground">Active</span>
-                    <Switch aria-label="Status" defaultSelected>
-                        <Switch.Content>
-                            <Switch.Control>
-                                <Switch.Thumb />
-                            </Switch.Control>
-                        </Switch.Content>
-                    </Switch>
-                </div>
             </div>
             
         </form>

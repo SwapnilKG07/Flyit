@@ -18,11 +18,17 @@ export const scheduleApi = {
      // Create a new schedule
      createSchedule: async (data: FlightScheduleRequest): Promise<FlightScheduleResponse> => {
           const createResponse = await apiClient.post('/flight-schedules', data);
-          return createResponse.data
+          return createResponse.data;
+     },
+
+     // Update an existing schedule
+     updateSchedule: async (id: number, data: FlightScheduleRequest): Promise<FlightScheduleResponse> => {
+          const updateResponse = await apiClient.put(`/flight-schedules/${id}`, data);
+          return updateResponse.data;
      },
 
      // Delete (terminate) a schedule
      deleteSchedule: async (id: number): Promise<void> => {
           await apiClient.delete(`/flight-schedules/${id}`);
      }
-}
+};

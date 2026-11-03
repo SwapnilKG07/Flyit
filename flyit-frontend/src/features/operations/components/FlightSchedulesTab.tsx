@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Button, Typography } from '@heroui/react';
 import { Calendar, Trash2, Pencil, Plus, Clock } from 'lucide-react';
-import { useGetSchedulesByFlightId } from '../hooks/scheduleOperations';
+import { useGetSchedulesByFlightId, useDeleteSchedule } from '../hooks/scheduleOperations';
 import { useParams } from 'react-router-dom';
 import { ScheduleDrawer } from './ScheduleDrawer';
+import toast from 'react-hot-toast';
 
 const DAYS_OF_WEEK = [
      { key: 'MONDAY', label: 'M' },
@@ -24,7 +25,37 @@ export const FlightSchedulesTab: React.FC = () => {
      const { id } = useParams<{ id: string }>();
      const flightId = id ? parseInt(id, 10) : undefined;
      const { schedules, loading, error, refetch } = useGetSchedulesByFlightId(flightId);
+     const { deleteSchedule, isDeleting } = useDeleteSchedule();
+
      const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+     const [selectedSchedule, setSelectedSchedule] = useState<any | null>(null);
+     const [selectedScheduleId, setSelectedScheduleId] = useState<number | null>(null);
+
+     const handleCreateClick = () => {
+          setSelectedSchedule(null);
+          setSelectedScheduleId(null);
+          setIsDrawerOpen(true);
+     };
+
+     const handleEditClick = (schedule: any) => {
+          setSelectedSchedule(schedule);
+          setSelectedScheduleId(schedule.id);
+          setIsDrawerOpen(true);
+     };
+
+     const handleDeleteClick = async (scheduleId: number) => {
+          if (!window.confirm('Are you sure you want to terminate this flight schedule?')) {
+               return;
+          }
+
+          const res = await deleteSchedule(scheduleId);
+          if (res.success) {
+               toast.success('Schedule terminated successfully.');
+               refetch();
+          } else {
+               toast.error(res.error || 'Failed to terminate schedule.');
+          }
+     };
 
      return (
           <div className="flex flex-col gap-6 py-2">
@@ -32,11 +63,11 @@ export const FlightSchedulesTab: React.FC = () => {
                     <Typography type="h4">Active Schedules</Typography>
                     <Button 
                          variant='primary' 
-                         className='bg-primary text-on-primary font-medium rounded-md px-4'
-                         onPress={() => setIsDrawerOpen(true)}
+                         className='bg-primary text-on-primary font-medium rounded-md px-4 cursor-pointer hover:bg-primary/90 flex items-center gap-1.5'
+                         onPress={handleCreateClick}
                     >
                          <Plus className="w-4 h-4" />
-                         Create Schedule
+                         <span>Create Schedule</span>
                     </Button>
                </div>
 
@@ -48,7 +79,7 @@ export const FlightSchedulesTab: React.FC = () => {
                                    <th className="px-6 py-4">Route & Timings</th>
                                    <th className="px-6 py-4">Operating Days</th>
                                    <th className="px-6 py-4">Status</th>
-                                   <th className="px-6 py-4 text-right"></th>
+                                   <th className="px-6 py-4 text-right">Actions</th>
                               </tr>
                          </thead>
                          <tbody className="divide-y divide-outline-variant">
@@ -128,10 +159,21 @@ export const FlightSchedulesTab: React.FC = () => {
                                                   </td>
                                                   <td className="px-6 py-4 whitespace-nowrap text-right">
                                                        <div className="flex items-center justify-end gap-3 text-on-surface-variant">
-                                                            <button className="hover:text-primary transition-colors">
+                                                            <button 
+                                                                 type="button"
+                                                                 title="Edit Schedule"
+                                                                 onClick={() => handleEditClick(schedule)}
+                                                                 className="p-1.5 rounded-md hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer"
+                                                            >
                                                                  <Pencil className="w-4 h-4" />
                                                             </button>
-                                                            <button className="hover:text-danger transition-colors">
+                                                            <button 
+                                                                 type="button"
+                                                                 title="Terminate Schedule"
+                                                                 disabled={isDeleting}
+                                                                 onClick={() => handleDeleteClick(schedule.id)}
+                                                                 className="p-1.5 rounded-md hover:bg-danger/10 hover:text-danger transition-colors cursor-pointer disabled:opacity-50"
+                                                            >
                                                                  <Trash2 className="w-4 h-4" />
                                                             </button>
                                                        </div>
@@ -148,8 +190,12 @@ export const FlightSchedulesTab: React.FC = () => {
                     <ScheduleDrawer 
                          isOpen={isDrawerOpen} 
                          flightId={flightId} 
+                         scheduleId={selectedScheduleId}
+                         initialData={selectedSchedule}
                          onClose={(needRefresh) => {
                               setIsDrawerOpen(false);
+                              setSelectedSchedule(null);
+                              setSelectedScheduleId(null);
                               if (needRefresh) {
                                    refetch();
                               }
