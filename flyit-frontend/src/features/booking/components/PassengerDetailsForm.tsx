@@ -14,7 +14,7 @@ const PassengerDetailsForm: React.FC<PassengerDetailsFormProps> = ({
      onChange
 }) => {
      return (
-          <div className="flex flex-col gap-6 p-2">
+          <div className="flex flex-col gap-6">
                <div className="flex flex-col gap-1">
                     <Label className="text-sm font-medium text-foreground mb-1">Gender</Label>
                     <RadioGroup 
