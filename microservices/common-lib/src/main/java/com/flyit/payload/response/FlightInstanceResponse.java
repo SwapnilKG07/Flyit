@@ -43,6 +43,12 @@ public class FlightInstanceResponse {
     private Double businessPrice;
     private Double firstClassPrice;
 
+    private Double dynamicEconomyPrice;
+    private Double dynamicBusinessPrice;
+    private Double dynamicFirstClassPrice;
+    private Boolean isSurgeActive;
+    private String surgeReason;
+
     private Integer minAdvanceBookingDays;
     private Integer maxAdvanceBookingDays;
     private Boolean isActive;

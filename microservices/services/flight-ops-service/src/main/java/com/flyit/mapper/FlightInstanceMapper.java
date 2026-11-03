@@ -4,8 +4,10 @@ package com.flyit.mapper;
 import com.flyit.enums.FlightStatus;
 import com.flyit.model.Flight;
 import com.flyit.model.FlightInstance;
+import com.flyit.payload.dto.PricingQuote;
 import com.flyit.payload.request.FlightInstanceRequest;
 import com.flyit.payload.response.*;
+import com.flyit.util.PricingCalculator;
 
 public class FlightInstanceMapper {
     public static FlightInstance toEntity(FlightInstanceRequest flightInstanceRequest, Flight flight) {
@@ -41,10 +43,24 @@ public class FlightInstanceMapper {
                                                     AirportResponse arrivalAirport
     ) {
         if (fi == null) return null;
+
+        PricingQuote economyQuote = PricingCalculator.calculateQuote(
+                fi.getEconomyPrice(), fi.getTotalSeats(), fi.getAvailableSeats(), fi.getDepartureDateTime(), "ECONOMY", fi.getId()
+        );
+        PricingQuote businessQuote = PricingCalculator.calculateQuote(
+                fi.getBusinessPrice(), fi.getTotalSeats(), fi.getAvailableSeats(), fi.getDepartureDateTime(), "BUSINESS", fi.getId()
+        );
+        PricingQuote firstClassQuote = PricingCalculator.calculateQuote(
+                fi.getFirstClassPrice(), fi.getTotalSeats(), fi.getAvailableSeats(), fi.getDepartureDateTime(), "FIRST", fi.getId()
+        );
+
+        boolean isSurge = economyQuote.getBasePrice() != null && !economyQuote.getFinalPrice().equals(economyQuote.getBasePrice());
+        String surgeReason = isSurge ? economyQuote.getAppliedMultiplierMessage() : null;
+
         return FlightInstanceResponse.builder()
                 .id(fi.getId())
-                .flightId(fi.getFlight().getId() !=null ?fi.getFlight().getId():null)
-                .flightNumber(fi.getFlight().getId() !=null ?fi.getFlight().getFlightNumber():null)
+                .flightId(fi.getFlight().getId() != null ? fi.getFlight().getId() : null)
+                .flightNumber(fi.getFlight().getId() != null ? fi.getFlight().getFlightNumber() : null)
                 .airlineId(fi.getAirlineId())
                 .airlineName(airlineResponse != null ? airlineResponse.getName() : null)
                 .airlineLogo(airlineResponse != null ? airlineResponse.getLogoUrl() : null)
@@ -62,6 +78,11 @@ public class FlightInstanceMapper {
                 .economyPrice(fi.getEconomyPrice())
                 .businessPrice(fi.getBusinessPrice())
                 .firstClassPrice(fi.getFirstClassPrice())
+                .dynamicEconomyPrice(economyQuote.getFinalPrice())
+                .dynamicBusinessPrice(businessQuote.getFinalPrice())
+                .dynamicFirstClassPrice(firstClassQuote.getFinalPrice())
+                .isSurgeActive(isSurge)
+                .surgeReason(surgeReason)
                 .minAdvanceBookingDays(fi.getMinAdvanceBookingDays())
                 .maxAdvanceBookingDays(fi.getMaxAdvanceBookingDays())
                 .isActive(fi.getIsActive())

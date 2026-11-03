@@ -9,6 +9,8 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
 
+import com.flyit.util.PricingCalculator;
+
 @Service
 @RequiredArgsConstructor
 public class PricingServiceImpl {
@@ -16,7 +18,7 @@ public class PricingServiceImpl {
 
     public PricingQuote getQuote(Long flightInstanceId, String seatClass) throws Exception {
         // Step A: Fetch Flight Data via Feign
-        FlightInstanceResponse flight = flightOpsClient.getFlightInstanceById(flightInstanceId,1L);
+        FlightInstanceResponse flight = flightOpsClient.getFlightInstanceById(flightInstanceId, 1L);
 
         if (flight == null) {
             throw new Exception("Flight Instance not found");
@@ -36,37 +38,15 @@ public class PricingServiceImpl {
             default:
                 throw new Exception("Invalid Seat Class");
         }
-        double finalPrice = basePrice;
-        StringBuilder message = new StringBuilder("Standard Pricing.");
-        // Step C: Occupancy Factor (Supply & Demand)
-        int totalSeats = flight.getTotalSeats() != null ? flight.getTotalSeats() : 0;
-        int availableSeats = flight.getAvailableSeats() != null ? flight.getAvailableSeats() : 0;
-        if (totalSeats > 0) {
-            int bookedSeats = Math.max(0, totalSeats - availableSeats);
-            double occupancyRate = (double) bookedSeats / totalSeats;
-            if (occupancyRate > 0.80) {
-                finalPrice = finalPrice * 1.5;
-                message.setLength(0); // Clear standard message
-                message.append("High Demand Surge (80%+ full). ");
-            }
-        }
 
-        // Step D: Urgency Factor (Last Minute Bookings)
-        long daysUntilDeparture = ChronoUnit.DAYS.between(LocalDateTime.now(), flight.getDepartureDateTime());
-        if (daysUntilDeparture >= 0 && daysUntilDeparture < 3) {
-            finalPrice = finalPrice * 1.3;
-            if (message.toString().equals("Standard Pricing.")) message.setLength(0);
-            message.append("Last Minute Booking Surge.");
-        }
-        finalPrice = Math.round(finalPrice * 100.0) / 100.0;
-        // Step E: Build the Quote
-        return PricingQuote.builder()
-                .flightInstanceId(flightInstanceId)
-                .seatClass(seatClass.toUpperCase())
-                .basePrice(basePrice)
-                .finalPrice(finalPrice)
-                .appliedMultiplierMessage(message.toString().trim())
-                .build();
+        return PricingCalculator.calculateQuote(
+                basePrice,
+                flight.getTotalSeats(),
+                flight.getAvailableSeats(),
+                flight.getDepartureDateTime(),
+                seatClass,
+                flightInstanceId
+        );
     }
 
     public java.util.Map<String, PricingQuote> getAllQuotes(Long flightInstanceId) throws Exception {
