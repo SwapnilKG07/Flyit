@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { TextField, Label, Input, Separator, Typography } from '@heroui/react';
 import toast from 'react-hot-toast';
 import { createCity, updateCity, type CityRequest, type CityResponse } from '../../../api/locationApi';
+import { SearchableTimezoneDropdown } from '../../../components/ui/SearchableTimezoneDropdown';
 
 // ─── Schema ───────────────────────────────────────────────────────────────────
 const citySchema = z.object({
@@ -13,7 +14,7 @@ const citySchema = z.object({
     countryCode: z.string().length(2, 'Must be a 2-letter ISO country code').toUpperCase(),
     countryName: z.string().min(2, 'Country name is required'),
     regionCode: z.string().max(10).optional(),
-    timeZoneOffset: z.string().optional(),
+    timeZoneOffset: z.string().max(50).optional(),
 });
 type CityFormValues = z.infer<typeof citySchema>;
 
@@ -94,7 +95,20 @@ const CityForm: React.FC<CityFormProps> = ({ initialData, onSubmit }) => {
                 <Typography type="body" className="font-bold mb-3">Optional Details</Typography>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {f('regionCode', 'Region Code', 'e.g. MH')}
-                    {f('timeZoneOffset', 'Time Zone ID', 'e.g. Asia/Kolkata')}
+                    <Controller
+                        name="timeZoneOffset"
+                        control={control}
+                        render={({ field }) => (
+                            <SearchableTimezoneDropdown
+                                label="Time Zone ID"
+                                placeholder="Select timezone (e.g. Asia/Kolkata)"
+                                value={field.value}
+                                onChange={field.onChange}
+                                isInvalid={!!errors.timeZoneOffset}
+                                errorMessage={errors.timeZoneOffset?.message}
+                            />
+                        )}
+                    />
                 </div>
             </section>
 

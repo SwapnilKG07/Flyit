@@ -33,6 +33,6 @@ public class CityRequest {
     @Size(max = 10)
     private String regionCode;
 
-    @Size(max = 10)
+    @Size(max = 50)
     private String timeZoneOffset;
 }
