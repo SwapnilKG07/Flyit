@@ -24,6 +24,7 @@ public class AircraftResponse {
     private Integer cruisingSpeedKmh;
     private Integer maxAltitudeFt;
     private Integer yearOfManufacture;
+    private LocalDate registrationDate;
     private LocalDate registrationData;
     private LocalDate nextMaintenanceDate;
     private AircraftStatus status;

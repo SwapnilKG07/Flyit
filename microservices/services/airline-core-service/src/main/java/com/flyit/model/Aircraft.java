@@ -61,7 +61,16 @@ public class Aircraft {
 
     private String model;
 
-    private LocalDate  registrationData;
+    @Column(name = "registration_data")
+    private LocalDate registrationDate;
+
+    public LocalDate getRegistrationData() {
+        return this.registrationDate;
+    }
+
+    public void setRegistrationData(LocalDate registrationData) {
+        this.registrationDate = registrationData;
+    }
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status",nullable = false)

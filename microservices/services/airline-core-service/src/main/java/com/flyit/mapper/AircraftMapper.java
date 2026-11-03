@@ -47,7 +47,7 @@ public class AircraftMapper {
         aircraft.setYearOfManufacture(request.getYearOfManufacture());
         
         // Note: property is named registrationData in Aircraft but registrationDate in AircraftRequest
-        aircraft.setRegistrationData(request.getRegistrationDate());
+        aircraft.setRegistrationDate(request.getRegistrationDate());
         aircraft.setNextMaintenanceDate(request.getNextMaintenanceDate());
         
         if (request.getStatus() != null) {
@@ -85,7 +85,8 @@ public class AircraftMapper {
                 .cruisingSpeedKmh(aircraft.getCruisingSpeedKmh())
                 .maxAltitudeFt(aircraft.getMaxAltitudeFt())
                 .yearOfManufacture(aircraft.getYearOfManufacture())
-                .registrationData(aircraft.getRegistrationData())
+                .registrationDate(aircraft.getRegistrationDate())
+                .registrationData(aircraft.getRegistrationDate())
                 .nextMaintenanceDate(aircraft.getNextMaintenanceDate())
                 .status(aircraft.getStatus())
                 .isAvailable(aircraft.getIsAvailable())
@@ -134,7 +135,7 @@ public class AircraftMapper {
         aircraft.setYearOfManufacture(request.getYearOfManufacture());
         
         // Note: property is named registrationData in Aircraft but registrationDate in AircraftRequest
-        aircraft.setRegistrationData(request.getRegistrationDate());
+        aircraft.setRegistrationDate(request.getRegistrationDate());
         aircraft.setNextMaintenanceDate(request.getNextMaintenanceDate());
         
         if (request.getStatus() != null) {

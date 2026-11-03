@@ -227,7 +227,8 @@ export interface AircraftResponse {
     cruisingSpeedKmh: number;
     maxAltitudeFt: number;
     yearOfManufacture: number;
-    registrationData: string; // LocalDate
+    registrationDate?: string;
+    registrationData?: string;
     nextMaintenanceDate: string; // LocalDate
     status: AircraftStatus;
     isAvailable: boolean;
