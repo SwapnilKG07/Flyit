@@ -89,13 +89,13 @@ const MyBookings: React.FC = () => {
                     <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 mb-6">
                          
                          {/* Filter Tabs */}
-                         <div className="flex items-center bg-surface border border-outline-variant/40 rounded-lg p-1 shadow-xs">
+                         <div className="flex items-center overflow-x-auto max-w-full bg-surface border border-outline-variant/40 rounded-lg p-1 shadow-xs">
                               {(['ALL', 'UPCOMING', 'PAST'] as const).map((tab) => (
                                    <button
                                         key={tab}
                                         type="button"
                                         onClick={() => setStatusFilter(tab)}
-                                        className={`px-4 py-1.5 rounded-md text-xs font-bold transition-all cursor-pointer ${
+                                        className={`px-3 sm:px-4 py-1.5 rounded-md text-xs font-semibold sm:font-bold whitespace-nowrap transition-all cursor-pointer ${
                                              statusFilter === tab
                                                   ? 'bg-primary text-on-primary shadow-xs'
                                                   : 'text-outline hover:text-foreground'
@@ -189,7 +189,7 @@ const MyBookings: React.FC = () => {
                                    return (
                                         <Card
                                              key={booking.id}
-                                             className="w-full bg-surface border border-outline-variant/40 rounded-2xl p-6 shadow-xs hover:border-primary/40 transition-all"
+                                             className="w-full bg-surface border border-outline-variant/40 rounded-2xl p-4 sm:p-6 shadow-xs hover:border-primary/40 transition-all"
                                         >
                                              {/* Top Row: Airline, PNR, Status */}
                                              <div className="flex flex-wrap items-center justify-between gap-4 pb-5 border-b border-outline-variant/30">
@@ -288,7 +288,7 @@ const MyBookings: React.FC = () => {
                                                   </div>
 
                                                   {/* Passengers & Assigned Seats Summary */}
-                                                  <div className="bg-surface-variant/30 rounded-xl p-3.5 border border-outline-variant/30 min-w-[240px]">
+                                                  <div className="bg-surface-variant/30 rounded-xl p-3.5 border border-outline-variant/30 w-full md:w-auto md:min-w-[240px]">
                                                        <span className="text-xs font-bold uppercase tracking-wider text-outline block mb-1.5 flex items-center gap-1.5">
                                                             <Users className="w-3.5 h-3.5" /> Passengers ({booking.passengers.length})
                                                        </span>

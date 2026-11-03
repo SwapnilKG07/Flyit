@@ -74,7 +74,7 @@ export const ETicketModal: React.FC<ETicketModalProps> = ({ isOpen, onClose, boo
                               </Modal.Header>
 
                               {/* Modal Body - The Printable Ticket */}
-                              <Modal.Body className="p-6 overflow-y-auto max-h-[80vh]">
+                              <Modal.Body className="p-3 sm:p-6 overflow-y-auto max-h-[80vh]">
                                    <div id="e-ticket-card" className="border border-outline-variant/40 rounded-xl bg-background overflow-hidden shadow-sm">
                                         
                                         {/* Ticket Top Banner */}
@@ -134,11 +134,11 @@ export const ETicketModal: React.FC<ETicketModalProps> = ({ isOpen, onClose, boo
 
                                         {/* Flight Timeline */}
                                         {flight && (
-                                             <div className="p-6 border-b border-outline-variant/30 bg-surface">
+                                             <div className="p-4 sm:p-6 border-b border-outline-variant/30 bg-surface">
                                                   <div className="flex items-center justify-between">
                                                        {/* Departure */}
-                                                       <div className="flex flex-col items-start min-w-[100px]">
-                                                            <span className="text-3xl font-bold text-foreground">
+                                                       <div className="flex flex-col items-start min-w-[70px] sm:min-w-[100px]">
+                                                            <span className="text-2xl sm:text-3xl font-bold text-foreground">
                                                                  {formatTime(flight.departureDateTime)}
                                                             </span>
                                                             <span className="text-xl font-bold text-primary mt-0.5">
@@ -153,7 +153,7 @@ export const ETicketModal: React.FC<ETicketModalProps> = ({ isOpen, onClose, boo
                                                        </div>
 
                                                        {/* Middle Graphic */}
-                                                       <div className="flex-1 flex flex-col items-center px-4">
+                                                       <div className="flex-1 flex flex-col items-center px-1 sm:px-4">
                                                             <span className="text-xs text-outline font-semibold mb-1">
                                                                  {getDuration(flight.departureDateTime, flight.arrivalDateTime)}
                                                             </span>
@@ -168,9 +168,9 @@ export const ETicketModal: React.FC<ETicketModalProps> = ({ isOpen, onClose, boo
                                                        </div>
 
                                                        {/* Arrival */}
-                                                       <div className="flex flex-col items-end min-w-[100px] text-right">
+                                                       <div className="flex flex-col items-end min-w-[70px] sm:min-w-[100px] text-right">
                                                             <div className="flex items-start">
-                                                                 <span className="text-3xl font-bold text-foreground">
+                                                                 <span className="text-2xl sm:text-3xl font-bold text-foreground">
                                                                       {formatTime(flight.arrivalDateTime)}
                                                                  </span>
                                                                  {dayOffset > 0 && (
