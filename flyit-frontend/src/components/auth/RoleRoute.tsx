@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../routing/constants';
 import type { UserRole } from '../../types';
@@ -10,10 +10,12 @@ interface RoleRouteProps {
 
 export const RoleRoute: React.FC<RoleRouteProps> = ({ allowedRole }) => {
      const { user, isAuthenticated } = useAuth();
+     const location = useLocation();
 
-     // Fallback: If not logged in at all, kick to login
+     // Fallback: If not logged in at all, kick to login with return redirect
      if (!isAuthenticated || !user) {
-          return <Navigate to={ROUTES.LOGIN} replace />;
+          const returnUrl = encodeURIComponent(location.pathname + location.search);
+          return <Navigate to={`${ROUTES.LOGIN}?redirect=${returnUrl}`} replace />;
      }
 
      // If they are logged in but have the WRONG role, kick them back to the home page

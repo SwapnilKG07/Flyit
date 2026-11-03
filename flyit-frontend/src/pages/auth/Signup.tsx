@@ -1,6 +1,7 @@
+import FlyitLogo from '../../components/ui/FlyitLogo';
 import React, { useState } from 'react';
 import { Card, Input, Button, Typography, Checkbox, Label, Spinner } from '@heroui/react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ROUTES } from '../../routing/constants';
 import homeBackground from '../../assets/home_background.jpg';
@@ -15,6 +16,8 @@ const Signup: React.FC = () => {
 
      const { login } = useAuth();
      const navigate = useNavigate();
+     const [searchParams] = useSearchParams();
+     const redirectUrl = searchParams.get('redirect');
      const { execute } = useSignup();
      const [loading, setLoading] = useState(false);
      const [error, setError] = useState<string>();
@@ -29,6 +32,7 @@ const Signup: React.FC = () => {
                'phone': ''
           })
           if (!signupResult.success) {
+               setLoading(false);
                setError(signupResult.error);
                return;
           }
@@ -38,7 +42,11 @@ const Signup: React.FC = () => {
           if (selectedRole === 'ROLE_AIRLINE_OWNER') {
                navigate(ROUTES.OWNER_DASHBOARD);
           } else {
-               navigate(ROUTES.SEARCH_FLIGHTS);
+               if (redirectUrl && redirectUrl.startsWith('/')) {
+               navigate(redirectUrl);
+          } else {
+               navigate(ROUTES.HOME);
+          }
           }
           setLoading(false)
      };
@@ -55,7 +63,9 @@ const Signup: React.FC = () => {
 
                <Card className="relative z-10 w-full max-w-md p-8 bg-surface/90 backdrop-blur-md shadow-2xl border-none rounded-md">
                     <div className="text-center mb-8">
-                         <span className="font-serif text-4xl text-primary mb-2 block">✈</span>
+                         <div className="flex justify-center mb-3">
+                         <FlyitLogo size="lg" />
+                    </div>
                          <Typography type="h3" className="font-bold text-tertiary">Create Account</Typography>
                          <Typography type="body" className="text-outline text-sm mt-1">Join FlyIT to book and manage flights</Typography>
                     </div>
@@ -143,7 +153,7 @@ const Signup: React.FC = () => {
                                    Already have an account?
                                    <span
                                         className="text-primary font-bold cursor-pointer hover:underline ml-1"
-                                        onClick={() => navigate(ROUTES.LOGIN)}
+                                        onClick={() => navigate(`${ROUTES.LOGIN}${redirectUrl ? `?redirect=${encodeURIComponent(redirectUrl)}` : ''}`)}
                                    >
                                         Sign in
                                    </span>
