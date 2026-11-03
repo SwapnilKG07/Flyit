@@ -64,6 +64,7 @@ public class BookingServiceImpl {
         if (flightInstanceResponse != null && flightInstanceResponse.getDepartureDateTime() != null && flightInstanceResponse.getDepartureDateTime().isBefore(LocalDateTime.now())) {
             throw new Exception("Cannot book this flight because it has already departed.");
         }
+        Long airlineId = flightInstanceResponse != null ? flightInstanceResponse.getAirlineId() : null;
 
         // 2. Fetch Pricing
         PricingQuote quote = pricingDelegate.fetchPrice(request.getFlightInstanceId(), request.getSeatClass(), flightInstanceResponse);
@@ -96,6 +97,7 @@ public class BookingServiceImpl {
             // 5. Create Booking Entity
             Booking booking = Booking.builder()
                     .userId(userId)
+                    .airlineId(airlineId)
                     .flightInstanceId(request.getFlightInstanceId())
                     .seatClass(request.getSeatClass())
                     .totalPrice(totalPrice)
@@ -279,6 +281,7 @@ public class BookingServiceImpl {
                 .id(booking.getId())
                 .bookingReference(booking.getBookingReference())
                 .userId(booking.getUserId())
+                .airlineId(booking.getAirlineId())
                 .flightInstanceId(booking.getFlightInstanceId())
                 .seatClass(booking.getSeatClass())
                 .totalPrice(booking.getTotalPrice())
@@ -300,6 +303,30 @@ public class BookingServiceImpl {
         Double revenue = bookingRepository.sumConfirmedRevenue();
         long activeBookings = bookingRepository.countByStatus("CONFIRMED");
         long totalBookings = bookingRepository.count();
+        stats.put("totalRevenue", revenue != null ? revenue : 0.0);
+        stats.put("activeBookings", activeBookings);
+        stats.put("totalBookings", totalBookings);
+        return stats;
+    }
+
+    public List<BookingResponse> getRecentBookingsByAirline(Long airlineId) {
+        if (airlineId == null) {
+            return getRecentBookings();
+        }
+        return bookingRepository.findTop10ByAirlineIdOrderByIdDesc(airlineId)
+                .stream()
+                .map(this::mapToBookingResponse)
+                .toList();
+    }
+
+    public Map<String, Object> getBookingStatsByAirline(Long airlineId) {
+        if (airlineId == null) {
+            return getBookingStats();
+        }
+        Map<String, Object> stats = new HashMap<>();
+        Double revenue = bookingRepository.sumConfirmedRevenueByAirline(airlineId);
+        long activeBookings = bookingRepository.countByStatusAndAirlineId("CONFIRMED", airlineId);
+        long totalBookings = bookingRepository.countByAirlineId(airlineId);
         stats.put("totalRevenue", revenue != null ? revenue : 0.0);
         stats.put("activeBookings", activeBookings);
         stats.put("totalBookings", totalBookings);

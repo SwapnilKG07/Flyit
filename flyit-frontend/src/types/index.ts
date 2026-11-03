@@ -359,6 +359,7 @@ export interface BookingResponse {
     id: number;
     bookingReference: string;
     userId: number;
+    airlineId?: number;
     flightInstanceId: number;
     seatClass: "ECONOMY" | "BUSINESS" | "FIRST";
     totalPrice: number;

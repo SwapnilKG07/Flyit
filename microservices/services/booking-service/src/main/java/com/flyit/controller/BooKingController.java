@@ -82,12 +82,20 @@ public class BookingController {
     }
 
     @GetMapping("/recent")
-    public ResponseEntity<List<BookingResponse>> getRecentBookings() {
+    public ResponseEntity<List<BookingResponse>> getRecentBookings(
+            @RequestParam(value = "airlineId", required = false) Long airlineId) {
+        if (airlineId != null) {
+            return ResponseEntity.ok(bookingService.getRecentBookingsByAirline(airlineId));
+        }
         return ResponseEntity.ok(bookingService.getRecentBookings());
     }
 
     @GetMapping("/stats")
-    public ResponseEntity<Map<String, Object>> getBookingStats() {
+    public ResponseEntity<Map<String, Object>> getBookingStats(
+            @RequestParam(value = "airlineId", required = false) Long airlineId) {
+        if (airlineId != null) {
+            return ResponseEntity.ok(bookingService.getBookingStatsByAirline(airlineId));
+        }
         return ResponseEntity.ok(bookingService.getBookingStats());
     }
 }

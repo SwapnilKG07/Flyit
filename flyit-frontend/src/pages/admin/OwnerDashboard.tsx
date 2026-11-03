@@ -2,6 +2,8 @@ import React, { useEffect, useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
 import { bookingApi } from '../../api/bookingApi';
+import { getMyAirline } from '../../api/airlineApi';
+import type { AirlineResponse } from '../../types';
 import { instanceApi } from '../../api/instanceApi';
 import { aircraftsApi } from '../../api/aircraftsApi';
 import { useAuth } from '../../context/AuthContext';
@@ -30,6 +32,7 @@ const OwnerDashboard: React.FC = () => {
     const [lastUpdated, setLastUpdated] = useState<string>('Just now');
 
     // Stats
+    const [airline, setAirline] = useState<AirlineResponse | null>(null);
     const [totalRevenue, setTotalRevenue] = useState<number>(0);
     const [activeBookings, setActiveBookings] = useState<number>(0);
     const [flightsToday, setFlightsToday] = useState<number>(0);
@@ -47,10 +50,26 @@ const OwnerDashboard: React.FC = () => {
             if (isManualRefresh) setRefreshing(true);
             else setLoading(true);
 
-            // 1. Fetch booking stats & recent bookings
+            // 1. Resolve owner's airline first to scope metrics
+            let currentAirline = airline;
+            if (!currentAirline) {
+                try {
+                    const fetchedAirline = await getMyAirline();
+                    if (fetchedAirline) {
+                        setAirline(fetchedAirline);
+                        currentAirline = fetchedAirline;
+                    }
+                } catch {
+                    // Profile not yet created
+                }
+            }
+
+            const airlineId = currentAirline?.id;
+
+            // 2. Fetch airline-scoped booking stats, recent bookings, aircrafts, and flights
             const [statsRes, recentRes, aircraftsRes, instancesRes] = await Promise.allSettled([
-                bookingApi.getBookingStats(),
-                bookingApi.getRecentBookings(),
+                bookingApi.getBookingStats(airlineId),
+                bookingApi.getRecentBookings(airlineId),
                 aircraftsApi.listAircrafts(),
                 instanceApi.getInstancesByAirline(0, 100, undefined, todayStr)
             ]);
@@ -274,6 +293,15 @@ const OwnerDashboard: React.FC = () => {
 
                     {/* Bookings Table */}
                     <div className="overflow-x-auto">
+                        {displayedBookings.length === 0 ? (
+                            <div className="py-12 flex flex-col items-center justify-center text-center text-outline">
+                                <Ticket className="w-8 h-8 mb-2 opacity-40 text-primary" />
+                                <p className="text-sm font-semibold text-foreground">No bookings recorded yet</p>
+                                <p className="text-xs text-outline mt-1 max-w-xs">
+                                    When passengers book flights on your airline, reservations and passenger details will appear here.
+                                </p>
+                            </div>
+                        ) : (
                         <table className="w-full text-left text-xs">
                             <thead>
                                 <tr className="border-b border-outline-variant/30 text-outline uppercase tracking-wider text-[10px]">
@@ -339,6 +367,7 @@ const OwnerDashboard: React.FC = () => {
                                 })}
                             </tbody>
                         </table>
+                        )}
                     </div>
                 </div>
 

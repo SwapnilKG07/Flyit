@@ -14,6 +14,7 @@ public class BookingResponse {
     private Long id;
     private String bookingReference;
     private Long userId;
+    private Long airlineId;
     private Long flightInstanceId;
     private String seatClass;
     private Double totalPrice;

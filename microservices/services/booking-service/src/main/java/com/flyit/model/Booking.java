@@ -24,6 +24,8 @@ public class Booking {
     @Column(nullable = false)
     private Long userId;
 
+    private Long airlineId;
+
     @Column(nullable = false)
     private Long flightInstanceId;
 
