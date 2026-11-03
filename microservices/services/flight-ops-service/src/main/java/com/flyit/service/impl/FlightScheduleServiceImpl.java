@@ -36,6 +36,7 @@ public class FlightScheduleServiceImpl implements FlightScheduleService {
     private final AirportClient airportClient;
     private final FlightInstanceService flightInstanceService;
     private final FlightInstanceRepository flightInstanceRepository;
+    private final com.flyit.service.FlightSeatService flightSeatService;
 
     @Override
     @jakarta.transaction.Transactional
@@ -94,10 +95,54 @@ public class FlightScheduleServiceImpl implements FlightScheduleService {
     }
 
     @Override
+    @jakarta.transaction.Transactional
     public FlightScheduleResponse updateFlightSchedule(Long id, FlightScheduleRequest request) throws Exception {
-        FlightSchedule existing=flightScheduleRepository.findById(id).orElseThrow(()->new  Exception("Flight schedule not found with id"));
-        FlightScheduleMapper.updateEntity(request,existing);
-        FlightSchedule updatedSchedule=flightScheduleRepository.save(existing);
+        FlightSchedule existing = flightScheduleRepository.findById(id).orElseThrow(
+                () -> new Exception("Flight schedule not found with id: " + id)
+        );
+        FlightScheduleMapper.updateEntity(request, existing);
+        FlightSchedule updatedSchedule = flightScheduleRepository.save(existing);
+
+        // Synchronize future flight instances with updated schedule timings and operational days
+        java.time.LocalDateTime now = java.time.LocalDateTime.now();
+        java.util.List<com.flyit.model.FlightInstance> instances = flightInstanceRepository.findByScheduleId(id);
+
+        for (com.flyit.model.FlightInstance instance : instances) {
+            if (instance.getDepartureDateTime().isAfter(now)) {
+                java.time.LocalDate instanceDate = instance.getDepartureDateTime().toLocalDate();
+                java.time.DayOfWeek dayOfWeek = instanceDate.getDayOfWeek();
+
+                boolean isStillOperating = Boolean.TRUE.equals(updatedSchedule.getIsActive())
+                        && (updatedSchedule.getOperatingDays() == null || updatedSchedule.getOperatingDays().contains(dayOfWeek))
+                        && (updatedSchedule.getStartDate() == null || !instanceDate.isBefore(updatedSchedule.getStartDate()))
+                        && (updatedSchedule.getEndDate() == null || !instanceDate.isAfter(updatedSchedule.getEndDate()));
+
+                if (!isStillOperating) {
+                    if (instance.getAircraftId() == null) {
+                        flightSeatService.deleteSeatsByFlightInstance(instance.getId());
+                        flightInstanceRepository.delete(instance);
+                    } else if (instance.getAvailableSeats() != null && instance.getTotalSeats() != null
+                            && instance.getAvailableSeats().equals(instance.getTotalSeats())) {
+                        instance.setStatus(com.flyit.enums.FlightStatus.CANCELLED);
+                        flightInstanceRepository.save(instance);
+                    }
+                } else {
+                    // Update times if no passengers booked
+                    boolean hasBookings = instance.getAvailableSeats() != null && instance.getTotalSeats() != null
+                            && instance.getAvailableSeats() < instance.getTotalSeats();
+                    if (!hasBookings && updatedSchedule.getDepartureTime() != null && updatedSchedule.getArrivalTime() != null) {
+                        instance.setDepartureDateTime(java.time.LocalDateTime.of(instanceDate, updatedSchedule.getDepartureTime()));
+                        java.time.LocalDate arrivalDate = instanceDate;
+                        if (updatedSchedule.getArrivalTime().isBefore(updatedSchedule.getDepartureTime())) {
+                            arrivalDate = instanceDate.plusDays(1);
+                        }
+                        instance.setArrivalDateTime(java.time.LocalDateTime.of(arrivalDate, updatedSchedule.getArrivalTime()));
+                        flightInstanceRepository.save(instance);
+                    }
+                }
+            }
+        }
+
         return convertToFlightScheduleResponse(updatedSchedule);
     }
 
@@ -119,6 +164,7 @@ public class FlightScheduleServiceImpl implements FlightScheduleService {
         
         for (com.flyit.model.FlightInstance instance : instances) {
             if (instance.getDepartureDateTime().isAfter(now) && instance.getAircraftId() == null) {
+                flightSeatService.deleteSeatsByFlightInstance(instance.getId());
                 flightInstanceRepository.delete(instance);
             } else if (instance.getDepartureDateTime().isAfter(now) && instance.getAircraftId() != null) {
                 // If it HAS an aircraft, it means we committed to it (potentially sold tickets).

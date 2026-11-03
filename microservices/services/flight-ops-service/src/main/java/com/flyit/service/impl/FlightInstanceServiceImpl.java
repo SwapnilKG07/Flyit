@@ -290,10 +290,19 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
     }
 
     @Override
+    @Transactional
     public void deleteFlightInstance(Long id) throws Exception {
-        FlightInstance existing=flightInstanceRepository.findById(id).orElseThrow(
-                ()->new Exception("Flight instance not foud")
+        FlightInstance existing = flightInstanceRepository.findById(id).orElseThrow(
+                () -> new Exception("Flight instance not found with ID: " + id)
         );
+
+        if (existing.getTotalSeats() != null && existing.getAvailableSeats() != null
+                && existing.getAvailableSeats() < existing.getTotalSeats()) {
+            throw new Exception("Cannot delete flight instance because passengers have already booked seats on this flight. Cancel or re-accommodate passengers first.");
+        }
+
+        // Clean up generated seat records first to prevent Foreign Key constraint violation
+        flightSeatService.deleteSeatsByFlightInstance(id);
         flightInstanceRepository.delete(existing);
     }
 

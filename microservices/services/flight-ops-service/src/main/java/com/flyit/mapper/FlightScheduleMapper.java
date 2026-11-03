@@ -44,7 +44,7 @@ public class FlightScheduleMapper {
     public static void updateEntity(FlightScheduleRequest request, FlightSchedule existing) {
         if (request == null || existing == null) return;
         if (request.getDepartureTime() != null) existing.setDepartureTime(request.getDepartureTime());
-        if (request.getArrivalTime() != null) existing.setArrivalTime(request.getDepartureTime());
+        if (request.getArrivalTime() != null) existing.setArrivalTime(request.getArrivalTime());
         if (request.getStartDate() != null) existing.setStartDate(request.getStartDate());
         if (request.getEndDate() != null) existing.setEndDate(request.getEndDate());
         if (request.getOperatingDays() != null) existing.setOperatingDays(request.getOperatingDays());
