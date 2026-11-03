@@ -1,13 +1,13 @@
 package com.flyit.service;
 
 import com.flyit.client.FlightOpsClient;
-import com.flyit.client.PricingClient;
 import com.flyit.model.Booking;
 import com.flyit.model.OutboxEvent;
 import com.flyit.model.Passenger;
 import com.flyit.payload.dto.PricingQuote;
 import com.flyit.payload.event.BookingConfirmedEvent;
 import com.flyit.payload.request.BookingRequest;
+import com.flyit.payload.response.BookingResponse;
 import com.flyit.payload.response.FlightInstanceResponse;
 import com.flyit.repository.BookingRepository;
 import com.flyit.repository.OutboxEventRepository;
@@ -38,7 +38,7 @@ public class BookingServiceImpl {
     }
 
     @Transactional(rollbackOn = Exception.class)
-    public Booking confirmBooking(Long userId, BookingRequest request) throws Exception {
+    public BookingResponse confirmBooking(Long userId, BookingRequest request) throws Exception {
         int passengerCount = request.getPassengers().size();
         
         // 1. Validate Seats Available overall (sanity check)
@@ -83,9 +83,11 @@ public class BookingServiceImpl {
                 Passenger.builder()
                         .firstName(p.getFirstName())
                         .lastName(p.getLastName())
-                        .passportNumber(p.getPassportNumber())
+                        .documentNumber(p.getDocumentNumber())
+                        .gender(p.getGender())
+                        .age(p.getAge())
                         .seatId(p.getSeatId())
-                        // seatCode could be fetched from the reserveSeat response, but for simplicity we assume the frontend sent it if needed, or we just map seatId.
+                        .seatCode(p.getSeatCode()) // Map seatCode from frontend
                         .booking(booking)
                         .build()
         ).toList();
@@ -126,6 +128,47 @@ public class BookingServiceImpl {
 
         outboxEventRepository.save(outboxEvent);
 
-        return savedBooking;
+        return mapToBookingResponse(savedBooking, flightInstanceResponse);
+    }
+
+    public List<BookingResponse> getBookingsByUserId(Long userId) {
+        List<Booking> bookings = bookingRepository.findByUserIdOrderByIdDesc(userId);
+        return bookings.stream().map(this::mapToBookingResponse).toList();
+    }
+
+    public BookingResponse getBookingById(Long id, Long userId) throws Exception {
+        Booking booking = bookingRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new Exception("Booking not found with ID: " + id));
+        return mapToBookingResponse(booking);
+    }
+
+    public BookingResponse getBookingByReference(String bookingReference) throws Exception {
+        Booking booking = bookingRepository.findByBookingReference(bookingReference)
+                .orElseThrow(() -> new Exception("Booking not found with reference: " + bookingReference));
+        return mapToBookingResponse(booking);
+    }
+
+    private BookingResponse mapToBookingResponse(Booking booking) {
+        FlightInstanceResponse flightInstance = null;
+        try {
+            flightInstance = flightOpsClient.getFlightInstanceById(booking.getFlightInstanceId(), 1L);
+        } catch (Exception e) {
+            // Flight ops service might be unreachable or instance might not exist
+        }
+        return mapToBookingResponse(booking, flightInstance);
+    }
+
+    private BookingResponse mapToBookingResponse(Booking booking, FlightInstanceResponse flightInstance) {
+        return BookingResponse.builder()
+                .id(booking.getId())
+                .bookingReference(booking.getBookingReference())
+                .userId(booking.getUserId())
+                .flightInstanceId(booking.getFlightInstanceId())
+                .seatClass(booking.getSeatClass())
+                .totalPrice(booking.getTotalPrice())
+                .status(booking.getStatus())
+                .passengers(booking.getPassengers())
+                .flightInstance(flightInstance)
+                .build();
     }
 }

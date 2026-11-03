@@ -30,8 +30,10 @@ public class FlightInstanceController {
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<FlightInstanceResponse> getById(@PathVariable("id") Long id,@RequestHeader("X-User-Id") Long userId) throws Exception {
-        return ResponseEntity.ok(flightInstanceService.getFlightInstanceById(id,userId));
+    public ResponseEntity<FlightInstanceResponse> getById(
+            @PathVariable("id") Long id,
+            @RequestHeader(name = "X-User-Id", required = false) Long userId) throws Exception {
+        return ResponseEntity.ok(flightInstanceService.getFlightInstanceById(id, userId));
     }
 
     @DeleteMapping("/{id}")

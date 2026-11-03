@@ -1,0 +1,23 @@
+package com.flyit.payload.response;
+
+import com.flyit.model.Passenger;
+import com.flyit.payload.response.FlightInstanceResponse;
+import lombok.*;
+
+import java.util.List;
+
+@Data
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class BookingResponse {
+    private Long id;
+    private String bookingReference;
+    private Long userId;
+    private Long flightInstanceId;
+    private String seatClass;
+    private Double totalPrice;
+    private String status;
+    private List<Passenger> passengers;
+    private FlightInstanceResponse flightInstance;
+}

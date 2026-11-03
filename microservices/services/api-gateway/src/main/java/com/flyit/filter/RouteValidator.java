@@ -15,11 +15,21 @@ public class RouteValidator {
             "/api/cities",
             "/api/airports",
             "/api/flight-instance/search",
-            "/api/seats/flight/"
+            "/api/seats/flight/",
+            "/api/bookings/reference"
     );
 
-    public Predicate<ServerHttpRequest> isSecured =
-            request -> openApiEndpoints
-                    .stream()
-                    .noneMatch(uri -> request.getURI().getPath().contains(uri));
+    public Predicate<ServerHttpRequest> isSecured = request -> {
+        String path = request.getURI().getPath();
+        String method = request.getMethod() != null ? request.getMethod().name() : "";
+
+        // Allow GET /api/flight-instance/{id} for viewing flight details during booking
+        if ("GET".equalsIgnoreCase(method) && path.matches("^/api/flight-instance/\\d+$")) {
+            return false;
+        }
+
+        return openApiEndpoints
+                .stream()
+                .noneMatch(path::contains);
+    };
 }

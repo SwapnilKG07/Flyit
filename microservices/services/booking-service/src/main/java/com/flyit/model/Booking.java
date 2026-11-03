@@ -32,6 +32,6 @@ public class Booking {
     private String status; // e.g., "CONFIRMED"
 
     // Cascade = ALL means saving a Booking automatically saves all its Passengers!
-    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL)
+    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, fetch = FetchType.EAGER)
     private List<Passenger> passengers;
 }

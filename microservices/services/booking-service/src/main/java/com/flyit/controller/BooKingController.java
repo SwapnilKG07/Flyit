@@ -1,13 +1,15 @@
 package com.flyit.controller;
 
-import com.flyit.model.Booking;
 import com.flyit.payload.request.BookingRequest;
 import com.flyit.payload.request.HoldRequest;
+import com.flyit.payload.response.BookingResponse;
 import com.flyit.service.BookingServiceImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/bookings")
@@ -24,9 +26,34 @@ public class BookingController {
     }
 
     @PostMapping("/confirm")
-    public ResponseEntity<Booking> confirmBooking(
+    public ResponseEntity<BookingResponse> confirmBooking(
             @RequestHeader("X-User-Id") Long userId,
-           @Valid @RequestBody BookingRequest request) throws Exception {
+            @Valid @RequestBody BookingRequest request) throws Exception {
         return ResponseEntity.ok(bookingService.confirmBooking(userId, request));
+    }
+
+    @GetMapping("/my-bookings")
+    public ResponseEntity<List<BookingResponse>> getMyBookings(
+            @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(bookingService.getBookingsByUserId(userId));
+    }
+
+    @GetMapping("/user")
+    public ResponseEntity<List<BookingResponse>> getUserBookings(
+            @RequestHeader("X-User-Id") Long userId) {
+        return ResponseEntity.ok(bookingService.getBookingsByUserId(userId));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<BookingResponse> getBookingById(
+            @RequestHeader("X-User-Id") Long userId,
+            @PathVariable("id") Long id) throws Exception {
+        return ResponseEntity.ok(bookingService.getBookingById(id, userId));
+    }
+
+    @GetMapping("/reference/{bookingReference}")
+    public ResponseEntity<BookingResponse> getBookingByReference(
+            @PathVariable("bookingReference") String bookingReference) throws Exception {
+        return ResponseEntity.ok(bookingService.getBookingByReference(bookingReference));
     }
 }

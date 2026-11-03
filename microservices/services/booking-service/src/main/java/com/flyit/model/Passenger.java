@@ -17,7 +17,9 @@ public class Passenger {
     private Long id;
     private String firstName;
     private String lastName;
-    private String passportNumber;
+    private String documentNumber;
+    private String gender;
+    private Integer age;
     @ManyToOne
     @JoinColumn(name = "booking_id", nullable = false)
     @JsonIgnore

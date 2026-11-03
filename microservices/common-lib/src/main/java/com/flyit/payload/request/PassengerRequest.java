@@ -13,10 +13,16 @@ public class PassengerRequest {
     @NotBlank(message = "Last name is mandatory")
     private String lastName;
 
-    @NotBlank(message = "Passport number is mandatory")
-    @Size(min = 6, max = 15, message = "Invalid passport number length")
-    private String passportNumber;
+    private String documentNumber;
+
+    @NotBlank(message = "Gender is mandatory")
+    private String gender;
+
+    @NotNull(message = "Age is mandatory")
+    private Integer age;
 
     @NotNull(message = "Seat ID is mandatory")
     private Long seatId;
+
+    private String seatCode;
 }

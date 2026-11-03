@@ -23,7 +23,7 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         User user=repository.findByEmail(email);
         if(user==null){
-            throw new UsernameNotFoundException(email);
+            throw new UsernameNotFoundException("User not found with email: " + email);
         }
         GrantedAuthority authority=new SimpleGrantedAuthority(user.getRole().toString());
         Collection<GrantedAuthority> grantedAuthorities= Collections.singletonList(authority);

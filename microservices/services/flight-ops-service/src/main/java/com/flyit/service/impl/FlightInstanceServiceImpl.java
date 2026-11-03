@@ -78,31 +78,41 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
     }
 
     @Override
-    public FlightInstanceResponse getFlightInstanceById(Long id,Long userId) throws Exception {
-        AirlineResponse airline = airlineClient.getAirlineByOwner(userId);
-        if(airline==null){
-            throw new Exception("Airline not found with given user id");
-        }
-
+    public FlightInstanceResponse getFlightInstanceById(Long id, Long userId) throws Exception {
         FlightInstance flightInstance = flightInstanceRepository.findById(id).orElseThrow(
-                () -> new Exception("Flight instance not found wth id " + id)
+                () -> new Exception("Flight instance not found with id " + id)
         );
+
+        AirlineResponse airline = null;
+        if (flightInstance.getFlight() != null && flightInstance.getFlight().getAirlineId() != null) {
+            try {
+                airline = airlineClient.getAirlineById(flightInstance.getFlight().getAirlineId());
+            } catch (Exception ignored) {}
+        }
+        if (airline == null && userId != null) {
+            try {
+                airline = airlineClient.getAirlineByOwner(userId);
+            } catch (Exception ignored) {}
+        }
+        if (airline == null) {
+            throw new Exception("Airline not found for flight instance " + id);
+        }
 
         AircraftResponse aircraft = null;
         if (flightInstance.getAircraftId() != null) {
             aircraft = airlineClient.getAircraftById(flightInstance.getAircraftId());
         }
 
-        AirportResponse departureAirport=airportClient.getAirportById(flightInstance.getDepartureAirportId());
-        if(departureAirport==null){
+        AirportResponse departureAirport = airportClient.getAirportById(flightInstance.getDepartureAirportId());
+        if (departureAirport == null) {
             throw new Exception("Departure airport not found with given departure airport id");
         }
 
-        AirportResponse arrivalAirport=airportClient.getAirportById(flightInstance.getArrivalAirportId());
-        if(arrivalAirport==null){
+        AirportResponse arrivalAirport = airportClient.getAirportById(flightInstance.getArrivalAirportId());
+        if (arrivalAirport == null) {
             throw new Exception("Arrival airport not found with given arrival airport id");
         }
-        return FlightInstanceMapper.toResponse(flightInstance,aircraft,airline,departureAirport,arrivalAirport);
+        return FlightInstanceMapper.toResponse(flightInstance, aircraft, airline, departureAirport, arrivalAirport);
     }
 
     @Override
@@ -112,30 +122,32 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
                                                        Long flightId,
                                                        LocalDate onDate,
                                                        Pageable pageable) throws Exception {
-        Long airlineId = airlineClient.getAirlineByOwner(userId).getId();
-        LocalDateTime start = onDate != null ? onDate.atStartOfDay() : null;
-        LocalDateTime end = onDate != null ? onDate.plusDays(1).atStartOfDay() : null;
         AirlineResponse airline = airlineClient.getAirlineByOwner(userId);
-        if(airline==null){
+        if (airline == null) {
             throw new Exception("Airline not found with given user id");
         }
+        Long airlineId = airline.getId();
+        LocalDateTime start = onDate != null ? onDate.atStartOfDay() : null;
+        LocalDateTime end = onDate != null ? onDate.plusDays(1).atStartOfDay() : null;
         return flightInstanceRepository.findByAirlineId(
                 airlineId, departureAirportId, arrivalAirportId, flightId, start, end, pageable
         ).map(fi->{
           try{
               AircraftResponse aircraft = null;
               if (fi.getAircraftId() != null) {
-                  aircraft = airlineClient.getAircraftById(fi.getAircraftId());
+                  try {
+                      aircraft = airlineClient.getAircraftById(fi.getAircraftId());
+                  } catch (Exception ignored) {}
               }
 
-              AirportResponse departureAirport=airportClient.getAirportById(fi.getDepartureAirportId());
-              if(departureAirport==null){
-                  throw new Exception("Departure airport not found with given departure airport id");
+              AirportResponse departureAirport = null;
+              if (fi.getDepartureAirportId() != null) {
+                  departureAirport = airportClient.getAirportById(fi.getDepartureAirportId());
               }
 
-              AirportResponse arrivalAirport=airportClient.getAirportById(fi.getArrivalAirportId());
-              if(arrivalAirport==null){
-                  throw new Exception("Arrival airport not found with given arrival airport id");
+              AirportResponse arrivalAirport = null;
+              if (fi.getArrivalAirportId() != null) {
+                  arrivalAirport = airportClient.getAirportById(fi.getArrivalAirportId());
               }
               return FlightInstanceMapper.toResponse(fi,aircraft,airline,departureAirport,arrivalAirport);
           } catch (Exception e) {
@@ -155,11 +167,29 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
             try {
                 AircraftResponse aircraft = null;
                 if (fi.getAircraftId() != null) {
-                    aircraft = airlineClient.getAircraftById(fi.getAircraftId());
+                    try {
+                        aircraft = airlineClient.getAircraftById(fi.getAircraftId());
+                    } catch (Exception ignored) {}
                 }
-                AirlineResponse airline = airlineClient.getAirlineById(fi.getAirlineId());
-                AirportResponse departureAirport = airportClient.getAirportById(fi.getDepartureAirportId());
-                AirportResponse arrivalAirport = airportClient.getAirportById(fi.getArrivalAirportId());
+                Long airlineId = fi.getAirlineId() != null ? fi.getAirlineId() : (fi.getFlight() != null ? fi.getFlight().getAirlineId() : null);
+                AirlineResponse airline = null;
+                if (airlineId != null) {
+                    try {
+                        airline = airlineClient.getAirlineById(airlineId);
+                    } catch (Exception ignored) {}
+                }
+                AirportResponse departureAirport = null;
+                if (fi.getDepartureAirportId() != null) {
+                    try {
+                        departureAirport = airportClient.getAirportById(fi.getDepartureAirportId());
+                    } catch (Exception ignored) {}
+                }
+                AirportResponse arrivalAirport = null;
+                if (fi.getArrivalAirportId() != null) {
+                    try {
+                        arrivalAirport = airportClient.getAirportById(fi.getArrivalAirportId());
+                    } catch (Exception ignored) {}
+                }
                 return FlightInstanceMapper.toResponse(fi, aircraft, airline, departureAirport, arrivalAirport);
             } catch (Exception e) {
                 throw new RuntimeException(e);
