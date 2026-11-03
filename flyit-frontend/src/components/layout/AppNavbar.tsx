@@ -3,7 +3,7 @@ import { Button } from '@heroui/react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../hooks/useTheme'
-import { Moon, Sun, Ticket } from 'lucide-react'
+import { Moon, Sun, Ticket, LogOut, LayoutDashboard } from 'lucide-react'
 import FlyitLogo from '../ui/FlyitLogo'
 
 const AppNavbar: React.FC = () => {
@@ -19,65 +19,68 @@ const AppNavbar: React.FC = () => {
   const displayName = user?.user?.fullName?.trim() || user?.user?.email?.split('@')[0];
 
   return (
-    <nav className="h-16 w-full flex items-center px-4 md:px-margin-desktop sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-outline-variant/30 shadow-sm">
+    <nav className="h-16 w-full flex items-center justify-between px-3 sm:px-6 md:px-margin-desktop sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-outline-variant/30 shadow-sm">
       {/* Brand Logo - Left Side */}
-      <div className="flex items-center cursor-pointer hover:opacity-90 transition-opacity" onClick={() => navigate('/')}>
+      <div className="flex items-center cursor-pointer hover:opacity-90 transition-opacity shrink-0" onClick={() => navigate('/')}>
         <FlyitLogo size="md" />
       </div>
 
       {/* Dynamic Right Side */}
-      <div className="flex-1 flex justify-end items-center gap-2 md:gap-3">
+      <div className="flex justify-end items-center gap-1.5 sm:gap-2 md:gap-3">
         <button
           onClick={toggleTheme}
-          className="p-2 rounded-full text-tertiary hover:bg-surface-variant transition-colors flex items-center justify-center mr-1 cursor-pointer"
+          className="p-1.5 sm:p-2 rounded-full text-tertiary hover:bg-surface-variant transition-colors flex items-center justify-center cursor-pointer"
           aria-label="Toggle theme"
         >
-          {isDark ? <Sun className="w-5 h-5" /> : <Moon className="w-5 h-5" />}
+          {isDark ? <Sun className="w-4 h-4 sm:w-5 sm:h-5" /> : <Moon className="w-4 h-4 sm:w-5 sm:h-5" />}
         </button>
+
         {isAuthenticated ? (
           <>
             {displayName && (
-              <span className="text-sm font-medium text-tertiary hidden lg:inline-block mr-1">
+              <span className="text-sm font-medium text-tertiary hidden xl:inline-block mr-1">
                 Welcome, {displayName}
               </span>
             )}
             <Button
               variant="secondary"
-              className="font-bold rounded-md bg-surface-variant text-tertiary hover:bg-outline-variant/40 flex items-center gap-1.5 px-3 h-9 text-xs sm:text-sm cursor-pointer"
+              className="font-bold rounded-md bg-surface-variant text-tertiary hover:bg-outline-variant/40 flex items-center gap-1.5 px-2.5 sm:px-3 h-8 sm:h-9 text-xs sm:text-sm cursor-pointer"
               onPress={() => navigate('/my-bookings')}
             >
-              <Ticket className="w-4 h-4 text-primary" />
-              <span>My Bookings</span>
+              <Ticket className="w-4 h-4 text-primary shrink-0" />
+              <span className="hidden sm:inline">My Bookings</span>
             </Button>
             {user?.user?.role === 'ROLE_AIRLINE_OWNER' && (
               <Button
                 variant="secondary"
-                className="font-bold rounded-md bg-surface-variant text-tertiary hover:bg-outline-variant/40 h-9 px-3 text-xs sm:text-sm cursor-pointer"
+                className="font-bold rounded-md bg-surface-variant text-tertiary hover:bg-outline-variant/40 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5"
                 onPress={() => navigate('/admin/dashboard')}
               >
-                Dashboard
+                <LayoutDashboard className="w-4 h-4 text-primary shrink-0 sm:hidden" />
+                <span className="hidden sm:inline">Dashboard</span>
               </Button>
             )}
             <Button
               variant="danger"
-              className="font-bold rounded-md h-9 px-3 text-xs sm:text-sm cursor-pointer"
+              className="font-bold rounded-md h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5"
               onPress={handleLogout}
             >
-              Log Out
+              <LogOut className="w-4 h-4 shrink-0 sm:hidden" />
+              <span className="hidden sm:inline">Log Out</span>
             </Button>
           </>
         ) : (
           <>
             <Button
               variant="secondary"
-              className="font-bold rounded-md bg-surface-variant text-tertiary hover:bg-outline-variant/40"
+              className="font-bold rounded-md bg-surface-variant text-tertiary hover:bg-outline-variant/40 h-8 sm:h-9 px-3 text-xs sm:text-sm"
               onPress={() => navigate('/login')}
             >
               Login
             </Button>
             <Button
               variant="primary"
-              className="font-bold rounded-md bg-primary text-on-primary hover:bg-primary/90"
+              className="font-bold rounded-md bg-primary text-on-primary hover:bg-primary/90 h-8 sm:h-9 px-3 text-xs sm:text-sm"
               onPress={() => navigate('/signup')}
             >
               Sign Up

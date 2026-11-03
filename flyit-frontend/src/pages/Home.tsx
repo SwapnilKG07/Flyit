@@ -111,7 +111,7 @@ const Home: React.FC = () => {
   return (
     <div>
       <AppNavbar></AppNavbar>
-      <section className="relative w-full min-h-[819px] flex items-start justify-center px-margin-mobile md:px-margin-desktop pt-32 pb-32">
+      <section className="relative w-full min-h-[720px] md:min-h-[819px] flex items-start justify-center px-4 sm:px-margin-mobile md:px-margin-desktop pt-16 sm:pt-24 md:pt-32 pb-20 md:pb-32">
         <div className="absolute inset-0 z-0 overflow-hidden">
           <div className="w-full h-full bg-cover bg-center absolute inset-0" style={{
             backgroundImage: `url(${homeBackground})`
@@ -123,7 +123,7 @@ const Home: React.FC = () => {
             <Typography className='text-center' type="h1">Elevate Your Journey</Typography>
             <Typography className='text-center' color='default' type='body'>Experience seamless, premium aviation booking designed for the discerning traveler.</Typography>
           </div>
-          <Card className='w-full p-10 rounded-md bg-surface/95 border border-outline-variant/40' variant="secondary">
+          <Card className='w-full p-4 sm:p-6 md:p-8 lg:p-10 rounded-2xl bg-surface/95 backdrop-blur-md border border-outline-variant/40 shadow-xl' variant="secondary">
             <div className='flex flex-col gap-4 items-center md:flex-row md:justify-evenly md:items-end'>
               <SearchableAirportDropdown
                 label="ORIGIN"
@@ -140,7 +140,7 @@ const Home: React.FC = () => {
                   title="Swap origin and destination"
                   className="w-10 h-10 rounded-full bg-surface border border-outline-variant/60 shadow-md hover:border-primary hover:text-primary text-outline flex items-center justify-center transition-all duration-300 hover:rotate-180 cursor-pointer group"
                 >
-                  <ArrowRightLeft className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                  <ArrowRightLeft className="w-4 h-4 rotate-90 md:rotate-0 group-hover:scale-110 transition-transform" />
                 </button>
               </div>
 
@@ -159,7 +159,7 @@ const Home: React.FC = () => {
                 }} />
 
               </div>
-              <div className="flex flex-col gap-1 flex-1 w-full md:w-auto max-w-[120px]">
+              <div className="flex flex-col gap-1 flex-1 w-full md:w-auto md:max-w-[130px]">
                 <Label className='text-lg font-bold text-on-surface'>PASSENGERS</Label>
                 <div className="h-14 flex items-center justify-between bg-surface-variant border border-outline-variant/50 rounded-md shadow-sm w-full px-2">
                   <button 
@@ -177,7 +177,7 @@ const Home: React.FC = () => {
                   </button>
                 </div>
               </div>
-              <div className="flex flex-col flex-1 justify-end w-full md:w-auto">
+              <div className="flex flex-col flex-1 justify-end w-full md:w-auto md:min-w-[140px]">
                 <Button className="h-14 text-lg font-bold w-full bg-primary text-on-primary rounded-md" onPress={onSearch}>
                   <IconSearch /> Search
                 </Button>
@@ -201,7 +201,7 @@ const Home: React.FC = () => {
                 <span>{route.originCode}</span>
                 <span className="text-primary font-mono font-bold">⇄</span>
                 <span>{route.destCode}</span>
-                <span className="text-[10px] text-outline font-normal">({route.originName} - {route.destName})</span>
+                <span className="text-[10px] text-outline font-normal hidden sm:inline">({route.originName} - {route.destName})</span>
               </button>
             ))}
           </div>
