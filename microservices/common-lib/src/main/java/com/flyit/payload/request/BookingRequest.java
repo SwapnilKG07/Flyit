@@ -22,4 +22,6 @@ public class BookingRequest {
     @Size(min = 1, message = "At least one passenger must be provided")
     @Valid // <-- CRITICAL: This tells Spring to also validate the fields inside the PassengerRequest objects!
     private List<PassengerRequest> passengers;
+
+    private Double ancillaryPrice;
 }

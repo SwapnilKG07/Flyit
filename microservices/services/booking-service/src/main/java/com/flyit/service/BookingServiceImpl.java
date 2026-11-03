@@ -68,7 +68,8 @@ public class BookingServiceImpl {
 
         // 2. Fetch Pricing
         PricingQuote quote = pricingDelegate.fetchPrice(request.getFlightInstanceId(), request.getSeatClass(), flightInstanceResponse);
-        double totalPrice = quote.getFinalPrice() * passengerCount;
+        double ancillaryTotal = (request.getAncillaryPrice() != null && request.getAncillaryPrice() > 0) ? request.getAncillaryPrice() : 0.0;
+        double totalPrice = (quote.getFinalPrice() * passengerCount) + ancillaryTotal;
 
         // TODO: Integrate actual Payment Gateway (Stripe/Razorpay) here
         // If payment fails, throw Exception to trigger Saga rollback

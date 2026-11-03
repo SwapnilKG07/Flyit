@@ -1,12 +1,14 @@
 import React from 'react'
 import type { FlightInstanceResponse, FlightSeatResponse } from '../../../types'
 import { Button, Card, Typography } from '@heroui/react'
-import { Plane, User, Armchair, CreditCard, CheckCircle2 } from 'lucide-react'
+import { Plane, User, Armchair, Luggage, CreditCard, CheckCircle2 } from 'lucide-react'
 import { formatDate, formatTime, getDayOffset, getDuration } from '../../../utils'
 
 interface BookingSummarySidebarProps {
      flightInstance?: FlightInstanceResponse | null,
      currentTotal: number,
+     flightFare?: number,
+     ancillaryTotal?: number,
      currentStep: number
      selectedSeats: FlightSeatResponse[]; // Pass the full array!
      maxPassengers: number;
@@ -16,13 +18,26 @@ interface BookingSummarySidebarProps {
      isHolding?: boolean;
 }
 
-const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({ flightInstance, currentTotal, currentStep, selectedSeats: _selectedSeats, maxPassengers: _maxPassengers, isCurrentStepCompleted, moveToNextStep, isSubmitting = false, isHolding = false }) => {
+const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({
+     flightInstance,
+     currentTotal,
+     flightFare,
+     ancillaryTotal = 0,
+     currentStep,
+     selectedSeats: _selectedSeats,
+     maxPassengers,
+     isCurrentStepCompleted,
+     moveToNextStep,
+     isSubmitting = false,
+     isHolding = false
+}) => {
 
      const nextStepButtonText: Record<number, string> = {
           1: 'Continue to Passenger Details',
           2: 'Continue to Seat Selection',
-          3: 'Lock Seats & Review Trip',
-          4: 'Confirm and Pay'
+          3: 'Continue to Baggage & Extras',
+          4: 'Continue to Review & Pay',
+          5: 'Confirm and Pay'
      }
 
      if (!flightInstance)
@@ -32,8 +47,6 @@ const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({ flightIns
                          Booking Summary
                     </Typography>
                </Card>)
-
-
 
      const dayOffset = getDayOffset(flightInstance.departureDateTime, flightInstance.arrivalDateTime);
 
@@ -106,7 +119,8 @@ const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({ flightIns
                          { id: 1, label: 'Flight Details', icon: Plane },
                          { id: 2, label: 'Passenger Info', icon: User },
                          { id: 3, label: 'Seat Selection', icon: Armchair },
-                         { id: 4, label: 'Review & Pay', icon: CreditCard },
+                         { id: 4, label: 'Baggage & Extras', icon: Luggage },
+                         { id: 5, label: 'Review & Pay', icon: CreditCard },
                     ].map((step) => {
                          const Icon = step.icon;
                          const isCompleted = currentStep > step.id;
@@ -132,9 +146,24 @@ const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({ flightIns
                          );
                     })}
                </div>
+
+               {/* Price Breakdown */}
+               {Boolean(flightFare && ancillaryTotal > 0) && (
+                    <div className="flex flex-col gap-1.5 py-3 border-b border-outline-variant/30 text-xs">
+                         <div className="flex justify-between text-outline">
+                              <span>Flight Fare ({maxPassengers} {maxPassengers === 1 ? 'ticket' : 'tickets'})</span>
+                              <span>₹ {flightFare?.toLocaleString()}</span>
+                         </div>
+                         <div className="flex justify-between text-primary font-semibold">
+                              <span>Baggage & Extras</span>
+                              <span>+₹ {ancillaryTotal.toLocaleString()}</span>
+                         </div>
+                    </div>
+               )}
+
                <div className='flex flex-row justify-between items-end my-4'>
-                    <Typography type='body-sm' className='text-tertiary'>Total</Typography>
-                    <Typography type='h2' className='text-primary'>{currentTotal ? `₹ ${currentTotal}` : '-'}</Typography>
+                    <Typography type='body-sm' className='text-tertiary'>Total Amount</Typography>
+                    <Typography type='h2' className='text-primary'>{currentTotal ? `₹ ${currentTotal.toLocaleString()}` : '-'}</Typography>
                </div>
                <Button 
                     onClick={() => moveToNextStep(currentStep + 1)} 

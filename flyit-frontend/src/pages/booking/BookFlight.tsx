@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
+import { Luggage } from 'lucide-react';
 import type { FlightSeatResponse, PassengerRequest } from '../../types';
 import AppNavbar from '../../components/layout/AppNavbar';
 import { useGetFlightInstanceById, useGetSeatMap } from '../../features/booking/hooks/useBookingOperations';
@@ -8,6 +9,11 @@ import BookingSummarySidebar from '../../features/booking/components/BookingSumm
 import CabinSelection from '../../features/booking/components/CabinSelection';
 import SeatSelection from '../../features/booking/components/SeatSelection';
 import PassengerDetails from '../../features/booking/components/PassengerDetails';
+import BaggageSelection, {
+     type AncillarySelectionState,
+     calculateAncillaryTotal,
+     ANCILLARY_PRICES,
+} from '../../features/booking/components/BaggageSelection';
 import FlightsDisplayCard from '../../features/flights/components/FlightsDisplayCard';
 import PaymentMethodSection, { type PaymentMethodType } from '../../features/booking/components/PaymentMethodSection';
 import { useAuth } from '../../context/AuthContext';
@@ -26,12 +32,20 @@ const BookFlight: React.FC = () => {
      const [selectedCabin, setSelectedCabin] = useState<"ECONOMY" | "BUSINESS" | "FIRST" | null>(null);
      const [activePassengerIndex, setActivePassengerIndex] = useState<number>(0);
      
-     // 1 = Cabin, 2 = Passengers, 3 = Seats, 4 = Review & Pay, 6 = Success
+     // 1 = Cabin, 2 = Passengers, 3 = Seats, 4 = Baggage & Extras, 5 = Review & Pay, 6 = Success
      const [currentStep, setCurrentStep] = useState<number>(1);
 
      const [passengersData, setPassengersData] = useState<PassengerRequest[]>(Array.from({ length: passengers }).map(() => ({
           firstName: '', lastName: '', gender: 'MALE', documentNumber: '', age: '' as any, seatId: 0
      })));
+
+     const [ancillaries, setAncillaries] = useState<AncillarySelectionState>({
+          extraCabinBagCount: 0,
+          checkedBag20kgCount: 0,
+          checkedBag32kgCount: 0,
+          mealCount: 0,
+          priorityBoardingCount: 0,
+     });
 
      const { instance, loading, error } = useGetFlightInstanceById(numberedFlightInstanceId);
      const { seatMap, loading: loadingSeats } = useGetSeatMap(numberedFlightInstanceId);
@@ -98,7 +112,8 @@ const BookFlight: React.FC = () => {
           if (currentStep === 3) {
                return passengersData.length > 0 && passengersData.every(p => p.seatId && p.seatId > 0);
           }
-          if (currentStep === 4) return true; // Review & Pay is always complete
+          if (currentStep === 4) return true; // Baggage selection is optional (free items included by default)
+          if (currentStep === 5) return true; // Review & Pay is always complete
           return false;
      };
      
@@ -130,19 +145,30 @@ const BookFlight: React.FC = () => {
           });
      };
 
+     const pricing = getFlightPricing(instance);
+     const flightFare = selectedCabin ? passengers * (
+          selectedCabin === 'FIRST' ? pricing.firstClassPrice :
+          selectedCabin === 'BUSINESS' ? pricing.businessPrice :
+          pricing.economyPrice
+     ) : 0;
+     const ancillaryTotal = calculateAncillaryTotal(ancillaries);
+     const currentTotal = flightFare + ancillaryTotal;
+
      const handleNextStep = async (stepNo: number) => {
-          if (stepNo === 1) {
+          if (stepNo <= 2) {
                if (holdExpiresAt && selectedSeats.length > 0) {
                     selectedSeats.forEach(s => {
                          bookingApi.releaseSeatHold(numberedFlightInstanceId, s.id).catch(() => {});
                     });
                     setHoldExpiresAt(null);
                }
-               // Clear seats whenever navigating back to class selection
-               setPassengersData(prev => prev.map(p => ({ ...p, seatId: 0, seatCode: undefined })));
+               if (stepNo === 1) {
+                    // Clear seats whenever navigating back to class selection
+                    setPassengersData(prev => prev.map(p => ({ ...p, seatId: 0, seatCode: undefined })));
+               }
           }
 
-          // Transitioning from Seat Selection (Step 3) to Review Your Trip (Step 4): Lock seats in Redis!
+          // Transitioning from Seat Selection (Step 3) to Baggage Selection (Step 4): Lock seats in Redis!
           if (currentStep === 3 && stepNo === 4) {
                if (!isAuthenticated) {
                     toast.error("Please sign in to reserve and lock your seats.");
@@ -166,7 +192,8 @@ const BookFlight: React.FC = () => {
                }
           }
 
-          if (stepNo === 5) {
+          // Step 6: Confirmation Submission
+          if (stepNo === 6) {
                if (!isAuthenticated) {
                     toast.error("Please log in to confirm your booking.");
                     const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
@@ -186,6 +213,7 @@ const BookFlight: React.FC = () => {
                     const request = {
                          flightInstanceId: numberedFlightInstanceId,
                          seatClass: selectedCabin!,
+                         ancillaryPrice: ancillaryTotal,
                          passengers: passengersData.map((p) => ({
                               firstName: p.firstName.trim(),
                               lastName: p.lastName.trim(),
@@ -265,13 +293,6 @@ const BookFlight: React.FC = () => {
           );
      }
 
-     const pricing = getFlightPricing(instance);
-     const currentTotal = selectedCabin ? passengers * (
-          selectedCabin === 'FIRST' ? pricing.firstClassPrice :
-          selectedCabin === 'BUSINESS' ? pricing.businessPrice :
-          pricing.economyPrice
-     ) : 0;
-
      return (
           <div className="min-h-screen bg-background pb-24">
                <AppNavbar />
@@ -322,10 +343,20 @@ const BookFlight: React.FC = () => {
                          }
                          {
                               currentStep === 4 && (
+                                   <BaggageSelection
+                                        passengerCount={passengers}
+                                        selectedCabin={selectedCabin}
+                                        ancillaries={ancillaries}
+                                        onChange={setAncillaries}
+                                   />
+                              )
+                         }
+                         {
+                              currentStep === 5 && (
                                    <div className="flex flex-col gap-6 w-full">
                                         <div>
                                              <h1 className="text-3xl font-bold">Review Your Trip</h1>
-                                             <p className="text-outline">Please review your passenger details and seat assignments before completing the booking.</p>
+                                             <p className="text-outline">Please review your passenger details, seat assignments, and baggage selection before confirming.</p>
                                         </div>
 
                                         {holdExpiresAt && (
@@ -386,6 +417,63 @@ const BookFlight: React.FC = () => {
                                              ))}
                                         </div>
 
+                                        {/* Baggage & Extras Review Card */}
+                                        <div className="flex flex-col p-6 bg-surface border border-outline-variant/30 rounded-xl shadow-sm">
+                                             <div className="flex items-center justify-between mb-4">
+                                                  <div className="flex items-center gap-2 font-bold text-primary">
+                                                       <Luggage className="w-5 h-5" />
+                                                       Baggage & In-Flight Extras
+                                                  </div>
+                                                  <button
+                                                       type="button"
+                                                       onClick={() => setCurrentStep(4)}
+                                                       className="text-xs font-bold text-primary hover:underline cursor-pointer"
+                                                  >
+                                                       Edit Baggage →
+                                                  </button>
+                                             </div>
+                                             <div className="flex flex-col gap-2.5 text-sm">
+                                                  <div className="flex justify-between items-center text-outline">
+                                                       <span>Personal Item (Under-seat)</span>
+                                                       <span className="font-semibold text-emerald-600 dark:text-emerald-400">{passengers} Included (Free)</span>
+                                                  </div>
+                                                  <div className="flex justify-between items-center text-outline">
+                                                       <span>Standard Overhead Cabin Bag (10kg)</span>
+                                                       <span className="font-semibold text-emerald-600 dark:text-emerald-400">{passengers} Included (Free)</span>
+                                                  </div>
+                                                  {ancillaries.extraCabinBagCount > 0 && (
+                                                       <div className="flex justify-between items-center">
+                                                            <span className="text-foreground">{ancillaries.extraCabinBagCount}x Extra Cabin Bag (10kg)</span>
+                                                            <span className="font-mono font-bold text-foreground">₹{(ancillaries.extraCabinBagCount * ANCILLARY_PRICES.EXTRA_CABIN_BAG).toLocaleString()}</span>
+                                                       </div>
+                                                  )}
+                                                  {ancillaries.checkedBag20kgCount > 0 && (
+                                                       <div className="flex justify-between items-center">
+                                                            <span className="text-foreground">{ancillaries.checkedBag20kgCount}x Standard Checked Bag (20kg)</span>
+                                                            <span className="font-mono font-bold text-foreground">₹{(ancillaries.checkedBag20kgCount * ANCILLARY_PRICES.CHECKED_BAG_20KG).toLocaleString()}</span>
+                                                       </div>
+                                                  )}
+                                                  {ancillaries.checkedBag32kgCount > 0 && (
+                                                       <div className="flex justify-between items-center">
+                                                            <span className="text-foreground">{ancillaries.checkedBag32kgCount}x Heavy Checked Bag (32kg)</span>
+                                                            <span className="font-mono font-bold text-foreground">₹{(ancillaries.checkedBag32kgCount * ANCILLARY_PRICES.CHECKED_BAG_32KG).toLocaleString()}</span>
+                                                       </div>
+                                                  )}
+                                                  {ancillaries.mealCount > 0 && (
+                                                       <div className="flex justify-between items-center">
+                                                            <span className="text-foreground">{ancillaries.mealCount}x Gourmet Meal & Beverage</span>
+                                                            <span className="font-mono font-bold text-foreground">₹{(ancillaries.mealCount * ANCILLARY_PRICES.MEAL).toLocaleString()}</span>
+                                                       </div>
+                                                  )}
+                                                  {ancillaries.priorityBoardingCount > 0 && (
+                                                       <div className="flex justify-between items-center">
+                                                            <span className="text-foreground">{ancillaries.priorityBoardingCount}x Priority Boarding & Luggage</span>
+                                                            <span className="font-mono font-bold text-foreground">₹{(ancillaries.priorityBoardingCount * ANCILLARY_PRICES.PRIORITY_BOARDING).toLocaleString()}</span>
+                                                       </div>
+                                                  )}
+                                             </div>
+                                        </div>
+
                                         {/* Payment Method Section */}
                                         <PaymentMethodSection
                                              totalAmount={currentTotal}
@@ -440,6 +528,15 @@ const BookFlight: React.FC = () => {
                                                        <span className="text-outline text-sm">Seats Assigned</span>
                                                        <span className="font-semibold font-mono text-primary text-sm">{selectedSeats.map(s => s.seatCode).join(', ')}</span>
                                                   </div>
+                                                  <div className="flex justify-between">
+                                                       <span className="text-outline text-sm">Baggage Allowance</span>
+                                                       <span className="font-semibold text-sm">
+                                                            {passengers} Cabin Bags
+                                                            {ancillaries.checkedBag20kgCount + ancillaries.checkedBag32kgCount > 0 
+                                                                 ? ` + ${ancillaries.checkedBag20kgCount + ancillaries.checkedBag32kgCount} Checked Bags` 
+                                                                 : ' (No Checked Bags)'}
+                                                       </span>
+                                                  </div>
                                                   <div className="flex justify-between pt-3 border-t border-outline-variant/30">
                                                        <span className="font-bold text-foreground">Total Fare Paid</span>
                                                        <span className="font-bold text-primary text-lg">₹ {currentTotal.toLocaleString('en-IN')}</span>
@@ -485,9 +582,9 @@ const BookFlight: React.FC = () => {
                                                   Back to Home
                                              </a>
                                         </div>
-                                   </div>
-                              )
-                         }
+                                    </div>
+                               )
+                          }
                     </div>
                     {currentStep !== 6 && (
                          <>
@@ -495,6 +592,8 @@ const BookFlight: React.FC = () => {
                                    <BookingSummarySidebar
                                         flightInstance={instance}
                                         currentTotal={currentTotal}
+                                        flightFare={flightFare}
+                                        ancillaryTotal={ancillaryTotal}
                                         selectedSeats={selectedSeats}
                                         maxPassengers={passengers}
                                         currentStep={currentStep}
@@ -509,7 +608,7 @@ const BookFlight: React.FC = () => {
                               <div className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-outline-variant/40 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.15)] flex items-center justify-between lg:hidden">
                                    <div className="flex flex-col">
                                         <div className="flex items-center gap-1.5 text-xs text-outline font-semibold">
-                                             <span>Step {currentStep} of 4</span>
+                                             <span>Step {currentStep} of 5</span>
                                              {selectedSeats.length > 0 && (
                                                   <>
                                                        <span>•</span>
@@ -527,7 +626,7 @@ const BookFlight: React.FC = () => {
                                         onClick={() => handleNextStep(currentStep + 1)}
                                         className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-bold text-sm shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-primary/90 transition-all flex items-center gap-1.5"
                                    >
-                                        {isSubmitting ? 'Processing...' : isHolding ? 'Securing Seats...' : currentStep === 4 ? 'Confirm & Pay' : currentStep === 3 ? 'Lock Seats & Review' : 'Continue →'}
+                                        {isSubmitting ? 'Processing...' : isHolding ? 'Securing Seats...' : currentStep === 5 ? 'Confirm & Pay' : currentStep === 4 ? 'Review & Pay' : currentStep === 3 ? 'Lock Seats & Extras' : 'Continue →'}
                                    </button>
                               </div>
                          </>

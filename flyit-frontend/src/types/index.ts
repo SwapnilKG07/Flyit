@@ -343,6 +343,7 @@ export interface BookingRequest {
     flightInstanceId: number;
     seatClass: "ECONOMY" | "BUSINESS" | "FIRST";
     passengers: PassengerRequest[];
+    ancillaryPrice?: number;
 }
 
 export interface PassengerResponse {
