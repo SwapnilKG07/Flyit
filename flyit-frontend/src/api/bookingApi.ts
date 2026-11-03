@@ -21,5 +21,20 @@ export const bookingApi = {
     getBookingByReference: async (bookingReference: string): Promise<BookingResponse> => {
         const response = await publicClient.get<BookingResponse>(`/bookings/reference/${bookingReference.trim()}`);
         return response.data;
+    },
+
+    holdSeat: async (flightInstanceId: number, seatId: number): Promise<string> => {
+        const response = await apiClient.post<string>('/bookings/hold', {
+            flightInstanceId,
+            seatId
+        });
+        return response.data;
+    },
+
+    releaseSeatHold: async (flightInstanceId: number, seatId: number): Promise<string> => {
+        const response = await apiClient.delete<string>('/bookings/hold', {
+            params: { flightInstanceId, seatId }
+        });
+        return response.data;
     }
 };

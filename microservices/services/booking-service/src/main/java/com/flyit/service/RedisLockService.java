@@ -20,7 +20,16 @@ public class RedisLockService {
         String key = "seat_lock:" + flightInstanceId + ":" + seatId;
         // setIfAbsent is the Redis SETNX command. It returns true if the key was created, false if it already exists.
         Boolean acquired = redisTemplate.opsForValue().setIfAbsent(key, userId, Duration.ofMinutes(10));
-        return Boolean.TRUE.equals(acquired);
+        if (Boolean.TRUE.equals(acquired)) {
+            return true;
+        }
+        // If already held by the current user, refresh the 10-minute hold
+        String currentHolder = redisTemplate.opsForValue().get(key);
+        if (userId != null && userId.equals(currentHolder)) {
+            redisTemplate.expire(key, Duration.ofMinutes(10));
+            return true;
+        }
+        return false;
     }
 
     /**

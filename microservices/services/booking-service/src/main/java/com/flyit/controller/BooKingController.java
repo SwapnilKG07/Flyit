@@ -25,6 +25,14 @@ public class BookingController {
         return ResponseEntity.ok("Seat held successfully for 10 minutes. Proceed to checkout.");
     }
 
+    @DeleteMapping("/hold")
+    public ResponseEntity<String> releaseSeatHold(
+            @RequestParam("flightInstanceId") Long flightInstanceId,
+            @RequestParam("seatId") Long seatId) {
+        bookingService.releaseSeatHold(flightInstanceId, seatId);
+        return ResponseEntity.ok("Seat hold released successfully.");
+    }
+
     @PostMapping("/confirm")
     public ResponseEntity<BookingResponse> confirmBooking(
             @RequestHeader("X-User-Id") Long userId,

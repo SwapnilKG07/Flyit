@@ -11,6 +11,8 @@ import PassengerDetails from '../../features/booking/components/PassengerDetails
 import FlightsDisplayCard from '../../features/flights/components/FlightsDisplayCard';
 import PaymentMethodSection, { type PaymentMethodType } from '../../features/booking/components/PaymentMethodSection';
 import { useAuth } from '../../context/AuthContext';
+import { bookingApi } from '../../api/bookingApi';
+import { SeatHoldTimer } from '../../features/booking/components/SeatHoldTimer';
 
 
 const BookFlight: React.FC = () => {
@@ -75,10 +77,64 @@ const BookFlight: React.FC = () => {
      const [bookingResult, setBookingResult] = useState<any>(null);
      const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('SANDBOX');
      const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+     const [isHolding, setIsHolding] = useState<boolean>(false);
+     const [holdExpiresAt, setHoldExpiresAt] = useState<number | null>(null);
+
+     const handleRefreshHold = async () => {
+          if (!selectedSeats.length) return;
+          setIsHolding(true);
+          try {
+               for (const seat of selectedSeats) {
+                    await bookingApi.holdSeat(numberedFlightInstanceId, seat.id);
+               }
+               setHoldExpiresAt(Date.now() + 10 * 60 * 1000);
+               toast.success("Seat hold renewed for 10 minutes!");
+          } catch (err: any) {
+               toast.error(err?.response?.data?.message || "Failed to renew seat hold.");
+          } finally {
+               setIsHolding(false);
+          }
+     };
+
+     const handleHoldExpired = () => {
+          toast.error("Your 10-minute seat hold has expired. Please extend your hold or re-select seats.", {
+               duration: 6000
+          });
+     };
 
      const handleNextStep = async (stepNo: number) => {
           if (stepNo === 1) {
+               if (holdExpiresAt && selectedSeats.length > 0) {
+                    selectedSeats.forEach(s => {
+                         bookingApi.releaseSeatHold(numberedFlightInstanceId, s.id).catch(() => {});
+                    });
+                    setHoldExpiresAt(null);
+               }
                setSelectedSeats([]); // Clear seats whenever navigating back to class selection
+          }
+
+          // Transitioning from Seat Selection (Step 3) to Review Your Trip (Step 4): Lock seats in Redis!
+          if (currentStep === 3 && stepNo === 4) {
+               if (!isAuthenticated) {
+                    toast.error("Please sign in to reserve and lock your seats.");
+                    const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+                    navigate(`/login?redirect=${returnUrl}`);
+                    return;
+               }
+
+               setIsHolding(true);
+               try {
+                    for (const seat of selectedSeats) {
+                         await bookingApi.holdSeat(numberedFlightInstanceId, seat.id);
+                    }
+                    setHoldExpiresAt(Date.now() + 10 * 60 * 1000);
+                    toast.success("Seats reserved! You have 10 minutes to complete checkout.");
+               } catch (err: any) {
+                    toast.error(err?.response?.data?.message || "Selected seat is already held by another user. Please choose another seat.");
+                    return;
+               } finally {
+                    setIsHolding(false);
+               }
           }
 
           if (stepNo === 5) {
@@ -98,7 +154,6 @@ const BookFlight: React.FC = () => {
                setIsSubmitting(true);
                // Final Submit
                try {
-                    const { bookingApi } = await import('../../api/bookingApi');
                     const request = {
                          flightInstanceId: numberedFlightInstanceId,
                          seatClass: selectedCabin!,
@@ -110,6 +165,7 @@ const BookFlight: React.FC = () => {
                     };
                     const res = await bookingApi.confirmBooking(request);
                     setBookingResult(res);
+                    setHoldExpiresAt(null);
                     toast.success("Booking Confirmed Successfully!");
                     setCurrentStep(6);
                } catch (e: any) {
@@ -192,6 +248,16 @@ const BookFlight: React.FC = () => {
                                              <h1 className="text-3xl font-bold">Review Your Trip</h1>
                                              <p className="text-outline">Please review your selections before completing the booking.</p>
                                         </div>
+
+                                        {holdExpiresAt && (
+                                             <SeatHoldTimer
+                                                  expiresAt={holdExpiresAt}
+                                                  seatCodes={selectedSeats.map(s => s.seatCode)}
+                                                  onExpire={handleHoldExpired}
+                                                  onRefreshHold={handleRefreshHold}
+                                                  isRefreshing={isHolding}
+                                             />
+                                        )}
 
                                         {!isAuthenticated && (
                                              <div className="bg-primary/10 border border-primary/30 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -354,6 +420,7 @@ const BookFlight: React.FC = () => {
                                         moveToNextStep={handleNextStep}
                                         isCurrentStepCompleted={isCurrentStepCompleted()}
                                         isSubmitting={isSubmitting}
+                                        isHolding={isHolding}
                                    />
                               </div>
 
@@ -375,11 +442,11 @@ const BookFlight: React.FC = () => {
                                    </div>
                                    <button
                                         type="button"
-                                        disabled={!isCurrentStepCompleted() || isSubmitting}
+                                        disabled={!isCurrentStepCompleted() || isSubmitting || isHolding}
                                         onClick={() => handleNextStep(currentStep + 1)}
                                         className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-bold text-sm shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-primary/90 transition-all flex items-center gap-1.5"
                                    >
-                                        {isSubmitting ? 'Processing...' : currentStep === 4 ? 'Confirm & Pay' : 'Continue →'}
+                                        {isSubmitting ? 'Processing...' : isHolding ? 'Securing Seats...' : currentStep === 4 ? 'Confirm & Pay' : currentStep === 3 ? 'Lock Seats & Review' : 'Continue →'}
                                    </button>
                               </div>
                          </>

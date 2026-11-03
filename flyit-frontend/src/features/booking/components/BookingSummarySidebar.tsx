@@ -13,14 +13,15 @@ interface BookingSummarySidebarProps {
      isCurrentStepCompleted: boolean
      moveToNextStep: (stepNo: number) => void
      isSubmitting?: boolean;
+     isHolding?: boolean;
 }
 
-const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({ flightInstance, currentTotal, currentStep, selectedSeats: _selectedSeats, maxPassengers: _maxPassengers, isCurrentStepCompleted, moveToNextStep, isSubmitting = false }) => {
+const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({ flightInstance, currentTotal, currentStep, selectedSeats: _selectedSeats, maxPassengers: _maxPassengers, isCurrentStepCompleted, moveToNextStep, isSubmitting = false, isHolding = false }) => {
 
      const nextStepButtonText: Record<number, string> = {
           1: 'Continue to Passenger Details',
           2: 'Continue to Seat Selection',
-          3: 'Review Your Trip',
+          3: 'Lock Seats & Review Trip',
           4: 'Confirm and Pay'
      }
 
@@ -138,11 +139,11 @@ const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({ flightIns
                <Button 
                     onClick={() => moveToNextStep(currentStep + 1)} 
                     variant='primary' 
-                    isDisabled={!isCurrentStepCompleted || isSubmitting} 
-                    className='rounded-md bg-primary w-full text-on-primary font-bold' 
+                    isDisabled={!isCurrentStepCompleted || isSubmitting || isHolding} 
+                    className='rounded-md bg-primary w-full text-on-primary font-bold cursor-pointer' 
                     size='lg'
                >
-                    {isSubmitting ? 'Processing Booking...' : nextStepButtonText[currentStep]}
+                    {isSubmitting ? 'Processing Booking...' : isHolding ? 'Securing Seats...' : nextStepButtonText[currentStep]}
                </Button>
 
           </div>

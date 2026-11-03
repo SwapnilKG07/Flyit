@@ -37,6 +37,10 @@ public class BookingServiceImpl {
         }
     }
 
+    public void releaseSeatHold(Long flightInstanceId, Long seatId) {
+        redisLockService.releaseTemporaryHold(flightInstanceId, seatId);
+    }
+
     @Transactional(rollbackOn = Exception.class)
     public BookingResponse confirmBooking(Long userId, BookingRequest request) throws Exception {
         int passengerCount = request.getPassengers().size();
