@@ -3,6 +3,7 @@ package com.flyit.service.impl;
 import com.flyit.client.AirlineClient;
 import com.flyit.model.FlightInstance;
 import com.flyit.model.FlightSeat;
+import com.flyit.payload.response.AircraftResponse;
 import com.flyit.payload.response.FlightSeatResponse;
 import com.flyit.payload.response.SeatMapResponse;
 import com.flyit.repository.FlightSeatRepository;
@@ -19,40 +20,168 @@ import java.util.List;
 @RequiredArgsConstructor
 public class FlightSeatServiceImpl implements FlightSeatService {
     private final FlightSeatRepository flightSeatRepository;
-    private final AirlineClient airlineClient; // Move the client here!
+    private final AirlineClient airlineClient;
     private final FlightInstanceRepository flightInstanceRepository;
+
     @Override
     public void generateSeatsForFlight(FlightInstance flightInstance, Long aircraftId, Long userId) {
-        SeatMapResponse blueprint = airlineClient.getAircraftSeatMap(aircraftId, userId);
+        SeatMapResponse blueprint = null;
+        try {
+            if (userId != null) {
+                blueprint = airlineClient.getAircraftSeatMap(aircraftId, userId);
+            }
+        } catch (Exception ignored) {}
+
         List<FlightSeat> generatedSeats = new ArrayList<>();
-        for (SeatMapResponse.DeckDTO deck:blueprint.getDecks()){
-            for (SeatMapResponse.CabinDTO cabin : deck.getCabins()) {
-                // Dynamic pricing multiplier logic
-                double multiplier = 1.0;
-                String cabinName = cabin.getName().toLowerCase();
-                if (cabinName.contains("business")) multiplier = 3.0;
-                else if (cabinName.contains("premium")) multiplier = 1.5;
-                else if (cabinName.contains("first")) multiplier = 5.0;
-                for (SeatMapResponse.RowDTO row : cabin.getRows()) {
-                    for (SeatMapResponse.SeatDTO seatDto : row.getSeats()) {
-                        FlightSeat seat = FlightSeat.builder()
-                                .flightInstance(flightInstance)
-                                .seatCode(row.getRowNumber() + seatDto.getSeatCode())
-                                .cabinClass(cabin.getName())
-                                .priceMultiplier(multiplier)
-                                .isAvailable(true)
-                                .isExitRow(row.getIsExitRow())
-                                .hasExtraLegroom(row.getHasExtraLegroom())
-                                .isWindow(seatDto.getIsWindow())
-                                .isAisle(seatDto.getIsAisle())
-                                .build();
-                        generatedSeats.add(seat);
+        if (blueprint != null && blueprint.getDecks() != null && !blueprint.getDecks().isEmpty()) {
+            for (SeatMapResponse.DeckDTO deck : blueprint.getDecks()) {
+                if (deck.getCabins() == null) continue;
+                for (SeatMapResponse.CabinDTO cabin : deck.getCabins()) {
+                    double multiplier = 1.0;
+                    String cabinName = cabin.getName().toLowerCase();
+                    if (cabinName.contains("business")) multiplier = 3.0;
+                    else if (cabinName.contains("premium")) multiplier = 1.5;
+                    else if (cabinName.contains("first")) multiplier = 5.0;
+
+                    if (cabin.getRows() == null) continue;
+                    for (SeatMapResponse.RowDTO row : cabin.getRows()) {
+                        if (row.getSeats() == null) continue;
+                        for (SeatMapResponse.SeatDTO seatDto : row.getSeats()) {
+                            FlightSeat seat = FlightSeat.builder()
+                                    .flightInstance(flightInstance)
+                                    .seatCode(row.getRowNumber() + seatDto.getSeatCode())
+                                    .cabinClass(cabin.getName())
+                                    .priceMultiplier(multiplier)
+                                    .isAvailable(true)
+                                    .isExitRow(row.getIsExitRow())
+                                    .hasExtraLegroom(row.getHasExtraLegroom())
+                                    .isWindow(seatDto.getIsWindow())
+                                    .isAisle(seatDto.getIsAisle())
+                                    .build();
+                            generatedSeats.add(seat);
+                        }
                     }
                 }
             }
         }
+
+        // Fallback: If no explicit blueprint decks exist, generate standard physical seat map from aircraft capacities
+        if (generatedSeats.isEmpty()) {
+            AircraftResponse aircraft = null;
+            try {
+                aircraft = airlineClient.getAircraftById(aircraftId);
+            } catch (Exception ignored) {}
+
+            if (aircraft != null) {
+                int currentRow = 1;
+
+                // 1. First Class (4 seats per row: A, C, D, F)
+                int firstSeats = aircraft.getFirstClassSeats() != null ? aircraft.getFirstClassSeats() : 0;
+                int firstCreated = 0;
+                while (firstCreated < firstSeats) {
+                    String[] codes = {"A", "C", "D", "F"};
+                    for (String code : codes) {
+                        if (firstCreated >= firstSeats) break;
+                        generatedSeats.add(FlightSeat.builder()
+                                .flightInstance(flightInstance)
+                                .seatCode(currentRow + code)
+                                .cabinClass("First Class")
+                                .priceMultiplier(5.0)
+                                .isAvailable(true)
+                                .isExitRow(false)
+                                .hasExtraLegroom(true)
+                                .isWindow(code.equals("A") || code.equals("F"))
+                                .isAisle(code.equals("C") || code.equals("D"))
+                                .build());
+                        firstCreated++;
+                    }
+                    currentRow++;
+                }
+
+                // 2. Business Class (4 seats per row: A, C, D, F)
+                int bizSeats = aircraft.getBusinessSeats() != null ? aircraft.getBusinessSeats() : 0;
+                int bizCreated = 0;
+                while (bizCreated < bizSeats) {
+                    String[] codes = {"A", "C", "D", "F"};
+                    for (String code : codes) {
+                        if (bizCreated >= bizSeats) break;
+                        generatedSeats.add(FlightSeat.builder()
+                                .flightInstance(flightInstance)
+                                .seatCode(currentRow + code)
+                                .cabinClass("Business Class")
+                                .priceMultiplier(3.0)
+                                .isAvailable(true)
+                                .isExitRow(false)
+                                .hasExtraLegroom(true)
+                                .isWindow(code.equals("A") || code.equals("F"))
+                                .isAisle(code.equals("C") || code.equals("D"))
+                                .build());
+                        bizCreated++;
+                    }
+                    currentRow++;
+                }
+
+                // 3. Premium Economy (6 seats per row: A, B, C, D, E, F)
+                int premSeats = aircraft.getPremiumEconomySeats() != null ? aircraft.getPremiumEconomySeats() : 0;
+                int premCreated = 0;
+                while (premCreated < premSeats) {
+                    String[] codes = {"A", "B", "C", "D", "E", "F"};
+                    for (String code : codes) {
+                        if (premCreated >= premSeats) break;
+                        generatedSeats.add(FlightSeat.builder()
+                                .flightInstance(flightInstance)
+                                .seatCode(currentRow + code)
+                                .cabinClass("Premium Economy")
+                                .priceMultiplier(1.5)
+                                .isAvailable(true)
+                                .isExitRow(false)
+                                .hasExtraLegroom(true)
+                                .isWindow(code.equals("A") || code.equals("F"))
+                                .isAisle(code.equals("C") || code.equals("D"))
+                                .build());
+                        premCreated++;
+                    }
+                    currentRow++;
+                }
+
+                // 4. Economy Class (6 seats per row: A, B, C, D, E, F)
+                int econSeats = aircraft.getEconomySeats() != null ? aircraft.getEconomySeats() : 0;
+                int totalCapacity = aircraft.getTotalSeats() != null ? aircraft.getTotalSeats() :
+                        (aircraft.getSeatingCapacity() != null ? aircraft.getSeatingCapacity() : 0);
+                int accountedSoFar = firstCreated + bizCreated + premCreated;
+                if (econSeats == 0 && totalCapacity > accountedSoFar) {
+                    econSeats = totalCapacity - accountedSoFar;
+                }
+                int econCreated = 0;
+                int econStartRow = currentRow;
+                while (econCreated < econSeats) {
+                    int relativeRow = currentRow - econStartRow;
+                    boolean isExit = (relativeRow == 3 || relativeRow == 4);
+                    String[] codes = {"A", "B", "C", "D", "E", "F"};
+                    for (String code : codes) {
+                        if (econCreated >= econSeats) break;
+                        generatedSeats.add(FlightSeat.builder()
+                                .flightInstance(flightInstance)
+                                .seatCode(currentRow + code)
+                                .cabinClass("Economy Class")
+                                .priceMultiplier(1.0)
+                                .isAvailable(true)
+                                .isExitRow(isExit)
+                                .hasExtraLegroom(isExit)
+                                .isWindow(code.equals("A") || code.equals("F"))
+                                .isAisle(code.equals("C") || code.equals("D"))
+                                .build());
+                        econCreated++;
+                    }
+                    currentRow++;
+                }
+            }
+        }
+
         // Save them all in ONE massive, lightning-fast batch insert!
-        flightSeatRepository.saveAll(generatedSeats);
+        if (!generatedSeats.isEmpty()) {
+            flightSeatRepository.saveAll(generatedSeats);
+        }
     }
 
     @Override
@@ -106,7 +235,15 @@ public class FlightSeatServiceImpl implements FlightSeatService {
 
     @Override
     public List<FlightSeatResponse> getSeatMap(Long flightInstanceId) {
-        return flightSeatRepository.findByFlightInstanceId(flightInstanceId)
+        List<FlightSeat> seats = flightSeatRepository.findByFlightInstanceId(flightInstanceId);
+        if (seats.isEmpty()) {
+            FlightInstance instance = flightInstanceRepository.findById(flightInstanceId).orElse(null);
+            if (instance != null && instance.getAircraftId() != null) {
+                generateSeatsForFlight(instance, instance.getAircraftId(), null);
+                seats = flightSeatRepository.findByFlightInstanceId(flightInstanceId);
+            }
+        }
+        return seats
                 .stream()
                 .map(seat -> FlightSeatResponse.builder()
                         .id(seat.getId())
