@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import type { FlightSeatResponse } from '../../../types';
-import { Check, ShieldAlert, Sparkles } from 'lucide-react';
+import { Check, ShieldAlert, Sparkles, Armchair } from 'lucide-react';
 
 interface SeatSelectionProps {
      isLoading: boolean;
@@ -54,7 +54,7 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
      const exitRow2 = exitRow1 + 1;
 
      return (
-          <div className="flex flex-col gap-6 mt-8 w-full max-w-3xl">
+          <div className="flex flex-col gap-5 mt-1 sm:mt-2 w-full max-w-4xl">
                <div>
                     <h1 className="text-2xl md:text-3xl font-bold text-foreground">Step 3: Choose your seat</h1>
                     <p className="text-sm text-outline mt-1">Select your preferred seat on the interactive aircraft map.</p>
@@ -112,7 +112,7 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                </div>
 
                {/* 3. The Interactive Aircraft Fuselage Structure */}
-               <div className="relative w-full max-w-md mx-auto py-8 overflow-hidden sm:overflow-visible">
+               <div className="relative w-full max-w-lg mx-auto py-4 sm:py-6 overflow-hidden sm:overflow-visible">
                     
                     {/* Visual Aerodynamic Swept Wings (Left & Right) */}
                     <div className="absolute top-[38%] -left-12 sm:-left-20 w-16 sm:w-24 h-48 sm:h-64 pointer-events-none opacity-40 dark:opacity-20 z-0">
@@ -136,7 +136,7 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                     </div>
 
                     {/* Fuselage Container */}
-                    <div className="relative z-10 bg-surface border-4 border-outline-variant/40 rounded-t-[140px] rounded-b-[60px] p-3.5 sm:p-8 pb-16 shadow-lg flex flex-col items-center">
+                    <div className="relative z-10 bg-surface border-4 border-outline-variant/40 rounded-t-[140px] rounded-b-[60px] p-3.5 sm:p-6 pb-10 shadow-lg flex flex-col items-center">
                          
                          {/* Nose Cone & Cockpit Windshield */}
                          <div className="flex flex-col items-center mb-6 w-full">
@@ -168,9 +168,22 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
 
                          {/* Loading State */}
                          {isLoading && (
-                              <div className="flex flex-col items-center justify-center py-16 text-outline">
+                              <div className="flex flex-col items-center justify-center py-12 text-outline">
                                    <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin mb-3" />
                                    <p className="text-xs font-semibold">Configuring aircraft layout...</p>
+                              </div>
+                         )}
+
+                         {/* Empty State */}
+                         {!isLoading && rows.length === 0 && (
+                              <div className="flex flex-col items-center justify-center py-10 px-4 text-center max-w-xs">
+                                   <div className="w-12 h-12 rounded-full bg-surface-variant flex items-center justify-center text-outline mb-3">
+                                        <Armchair className="w-6 h-6 text-primary" />
+                                   </div>
+                                   <p className="text-sm font-bold text-foreground mb-1">Seating Map Pending</p>
+                                   <p className="text-xs text-outline leading-relaxed">
+                                        Aircraft seating for this flight instance is being configured. Seats will be automatically assigned at check-in.
+                                   </p>
                               </div>
                          )}
 

@@ -12,8 +12,13 @@ export const useGetFlightInstanceById = (instanceId: number | null) => {
      const [error, setError] = useState<string | null>(null);
 
      const fetchInstance = useCallback(async () => {
-          if (!instanceId) return;
+          if (!instanceId) {
+               setLoading(false);
+               return;
+          }
           try {
+               setLoading(true);
+               setError(null);
                const responseInstance = await instanceApi.getInstanceById(instanceId);
                setInstance(responseInstance);
           } catch (error) {
@@ -33,11 +38,11 @@ export const useGetFlightInstanceById = (instanceId: number | null) => {
           } finally {
                setLoading(false);
           }
-     }, []);
+     }, [instanceId]);
 
      useEffect(() => {
           fetchInstance();
-     }, [])
+     }, [fetchInstance]);
 
      return { instance, loading, error, refetch: fetchInstance };
 }
@@ -53,6 +58,7 @@ export const useGetSeatMap = (flightInstanceId?: number) => {
                if (!flightInstanceId) return;
                try {
                     setLoading(true);
+                    setError(undefined);
                     const data = await seatApi.getSeatMap(flightInstanceId);
                     setSeatMap(data);
                } catch (error) {
@@ -72,11 +78,11 @@ export const useGetSeatMap = (flightInstanceId?: number) => {
                     setLoading(false);
                }
           },
-          []);
+          [flightInstanceId]);
 
      useEffect(() => {
           fetchSeatMap();
-     }, [])
+     }, [fetchSeatMap]);
 
      return { seatMap, loading, error, refetch: fetchSeatMap };
 }

@@ -163,7 +163,7 @@ const SearchFlights: React.FC = () => {
       />
 
       {/* Main Content Area */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <main className="w-full max-w-[1650px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-3 sm:py-4 space-y-4">
         {/* Flexible Date Carousel Strip */}
         <div className="bg-surface border border-outline-variant/30 rounded-2xl p-2.5 shadow-xs flex items-center gap-2 overflow-x-auto">
           <div className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-outline uppercase tracking-wider shrink-0 border-r border-outline-variant/30 mr-1">
