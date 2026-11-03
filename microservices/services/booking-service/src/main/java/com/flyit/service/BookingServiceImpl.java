@@ -12,11 +12,13 @@ import com.flyit.payload.response.FlightInstanceResponse;
 import com.flyit.repository.BookingRepository;
 import com.flyit.repository.OutboxEventRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import jakarta.transaction.Transactional;
 import tools.jackson.databind.ObjectMapper;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -24,6 +26,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class BookingServiceImpl {
     private final BookingRepository bookingRepository;
     private final FlightOpsClient flightOpsClient;
@@ -45,8 +48,11 @@ public class BookingServiceImpl {
         }
     }
 
-    public void releaseSeatHold(Long flightInstanceId, Long seatId) {
-        redisLockService.releaseTemporaryHold(flightInstanceId, seatId);
+    public void releaseSeatHold(Long flightInstanceId, Long seatId, String userId) throws Exception {
+        boolean released = redisLockService.releaseTemporaryHold(flightInstanceId, seatId, userId);
+        if (!released) {
+            throw new Exception("Unauthorized or seat hold has already expired.");
+        }
     }
 
     @Transactional(rollbackOn = Exception.class)
@@ -58,10 +64,6 @@ public class BookingServiceImpl {
         if (flightInstanceResponse != null && flightInstanceResponse.getDepartureDateTime() != null && flightInstanceResponse.getDepartureDateTime().isBefore(LocalDateTime.now())) {
             throw new Exception("Cannot book this flight because it has already departed.");
         }
-        // LEGACY CHECK REMOVED: We now rely purely on individual FlightSeat optimistic locking
-        // if (flightInstanceResponse.getAvailableSeats() < passengerCount) {
-        //     throw new Exception("Not enough available seats on this flight!");
-        // }
 
         // 2. Fetch Pricing
         PricingQuote quote = pricingDelegate.fetchPrice(request.getFlightInstanceId(), request.getSeatClass(), flightInstanceResponse);
@@ -70,78 +72,93 @@ public class BookingServiceImpl {
         // TODO: Integrate actual Payment Gateway (Stripe/Razorpay) here
         // If payment fails, throw Exception to trigger Saga rollback
 
-        // 3. SAGA STEP 1: Hard Lock the Seats in MySQL
-        // For each passenger, we must hit the reservation endpoint
-        request.getPassengers().forEach(p -> {
-            try {
-                // Triggers the @Version check in flight-ops-service
+        // 3. SAGA STEP 1: Hard Lock the Seats in MySQL with Compensating Rollback
+        List<Long> lockedSeatIds = new ArrayList<>();
+        try {
+            for (var p : request.getPassengers()) {
                 flightOpsClient.reserveSeat(p.getSeatId());
-            } catch (Exception e) {
-                // If the optimistic lock fails (or another error), the @Transactional will roll back this method
-                // Note: Feign exceptions are RuntimeExceptions, so they will propagate and trigger rollback automatically
-                throw new RuntimeException("Failed to lock seat " + p.getSeatId() + ": " + e.getMessage());
+                lockedSeatIds.add(p.getSeatId());
             }
-        });
+        } catch (Exception e) {
+            log.error("Failed while reserving seats. Triggering Saga compensation rollback for seats: {}", lockedSeatIds, e);
+            for (Long seatId : lockedSeatIds) {
+                try {
+                    flightOpsClient.releaseSeat(seatId);
+                } catch (Exception releaseEx) {
+                    log.error("Saga Compensation failed to release seatId {}: {}", seatId, releaseEx.getMessage());
+                }
+            }
+            throw new RuntimeException("Failed to lock seat: " + e.getMessage(), e);
+        }
 
-        // 5. Create Booking Entity
-        Booking booking = Booking.builder()
-                .userId(userId)
-                .flightInstanceId(request.getFlightInstanceId())
-                .seatClass(request.getSeatClass())
-                .totalPrice(totalPrice)
-                .status("CONFIRMED")
-                .bookingReference(UUID.randomUUID().toString().substring(0, 6).toUpperCase())
-                .build();
+        Booking savedBooking;
+        try {
+            // 5. Create Booking Entity
+            Booking booking = Booking.builder()
+                    .userId(userId)
+                    .flightInstanceId(request.getFlightInstanceId())
+                    .seatClass(request.getSeatClass())
+                    .totalPrice(totalPrice)
+                    .status("CONFIRMED")
+                    .bookingReference(UUID.randomUUID().toString().substring(0, 6).toUpperCase())
+                    .build();
 
-        // 6. Map Passengers with seat details
-        List<Passenger> passengers = request.getPassengers().stream().map(p ->
-                Passenger.builder()
-                        .firstName(p.getFirstName())
-                        .lastName(p.getLastName())
-                        .documentNumber(p.getDocumentNumber())
-                        .gender(p.getGender())
-                        .age(p.getAge())
-                        .seatId(p.getSeatId())
-                        .seatCode(p.getSeatCode()) // Map seatCode from frontend
-                        .booking(booking)
-                        .build()
-        ).toList();
+            // 6. Map Passengers with seat details
+            List<Passenger> passengers = request.getPassengers().stream().map(p ->
+                    Passenger.builder()
+                            .firstName(p.getFirstName())
+                            .lastName(p.getLastName())
+                            .documentNumber(p.getDocumentNumber())
+                            .gender(p.getGender())
+                            .age(p.getAge())
+                            .seatId(p.getSeatId())
+                            .seatCode(p.getSeatCode()) // Map seatCode from frontend
+                            .booking(booking)
+                            .build()
+            ).toList();
 
-        booking.setPassengers(passengers);
+            booking.setPassengers(passengers);
 
-        // Deduct the general capacity (this might be redundant now that individual seats are locked, but keeps the dashboard fast)
-        // LEGACY CHECK REMOVED: The flight-ops-service deductSeats API fails if the global capacity hits 0. We no longer use global capacity.
-        // flightOpsClient.deductSeats(request.getFlightInstanceId(), passengerCount);
+            // 7. Save to Database
+            savedBooking = bookingRepository.save(booking);
 
-        // 7. Save to Database
-        Booking savedBooking = bookingRepository.save(booking);
+            // 8. Cleanup Redis Holds
+            request.getPassengers().forEach(p -> {
+                redisLockService.forceReleaseTemporaryHold(request.getFlightInstanceId(), p.getSeatId());
+            });
 
-        // 8. Cleanup Redis Holds
-        request.getPassengers().forEach(p -> {
-            redisLockService.releaseTemporaryHold(request.getFlightInstanceId(), p.getSeatId());
-        });
-        // 9. TRANSACTIONAL OUTBOX: Save the Event to MySQL
-        // For learning purposes, let's hardcode the user's preference to EMAIL
+            // 9. TRANSACTIONAL OUTBOX: Save the Event to MySQL
+            BookingConfirmedEvent event = BookingConfirmedEvent.builder()
+                    .bookingReference(savedBooking.getBookingReference())
+                    .userId(userId)
+                    .totalPrice(totalPrice)
+                    .notificationPreference(com.flyit.enums.NotificationType.EMAIL)
+                    .build();
 
-        BookingConfirmedEvent event = BookingConfirmedEvent.builder()
-                .bookingReference(savedBooking.getBookingReference())
-                .userId(userId)
-                .totalPrice(totalPrice)
-                .notificationPreference(com.flyit.enums.NotificationType.EMAIL)
-                .build();
+            // Convert the object to a JSON String
+            String payloadJson = objectMapper.writeValueAsString(event);
 
-        // Convert the object to a JSON String
-        String payloadJson = objectMapper.writeValueAsString(event);
+            OutboxEvent outboxEvent = OutboxEvent.builder()
+                    .aggregateType("booking-events") // This is the Kafka Topic name!
+                    .aggregateId(savedBooking.getBookingReference())
+                    .payload(payloadJson)
+                    .createdAt(java.time.LocalDateTime.now())
+                    .processed(false)
+                    .build();
 
-        OutboxEvent outboxEvent = OutboxEvent.builder()
-                .aggregateType("booking-events") // This is the Kafka Topic name!
-                .aggregateId(savedBooking.getBookingReference())
-                .payload(payloadJson)
-                .createdAt(java.time.LocalDateTime.now())
-                .processed(false)
-                .build();
+            outboxEventRepository.save(outboxEvent);
 
-        outboxEventRepository.save(outboxEvent);
+        } catch (Exception e) {
+            log.error("Failed during booking persistence or outbox. Compensating remote seat locks: {}", lockedSeatIds, e);
+            for (Long seatId : lockedSeatIds) {
+                try {
+                    flightOpsClient.releaseSeat(seatId);
+                } catch (Exception releaseEx) {
+                    log.error("Saga Compensation failed to release seatId {}: {}", seatId, releaseEx.getMessage());
+                }
+            }
+            throw e;
+        }
 
         return mapToBookingResponse(savedBooking, flightInstanceResponse);
     }

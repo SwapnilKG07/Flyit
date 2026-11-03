@@ -1,6 +1,7 @@
 package com.flyit.client;
 
 import com.flyit.payload.response.FlightInstanceResponse;
+import com.flyit.payload.response.FlightSeatResponse;
 import org.springframework.cloud.openfeign.FeignClient;
 import org.springframework.web.bind.annotation.*;
 
@@ -11,9 +12,13 @@ public interface FlightOpsClient {
             @PathVariable("id") Long id,
             @RequestHeader("X-User-Id") Long userId
     );
+
     @PutMapping("/api/flight-instance/{id}/deduct-seats")
     void deductSeats(@PathVariable("id") Long id, @RequestParam("count") int count);
 
     @PutMapping("/api/seats/{id}/reserve")
-    com.flyit.payload.response.FlightSeatResponse reserveSeat(@PathVariable("id") Long id);
+    FlightSeatResponse reserveSeat(@PathVariable("id") Long id);
+
+    @PutMapping("/api/seats/{id}/release")
+    FlightSeatResponse releaseSeat(@PathVariable("id") Long id);
 }

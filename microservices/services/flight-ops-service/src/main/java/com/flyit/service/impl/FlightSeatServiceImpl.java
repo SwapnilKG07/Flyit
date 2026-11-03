@@ -235,7 +235,52 @@ public class FlightSeatServiceImpl implements FlightSeatService {
                 .isAisle(savedSeat.getIsAisle())
                 .flightInstanceId(savedSeat.getFlightInstance().getId())
                 .build();
+    }
 
+    @Override
+    @Transactional
+    public FlightSeatResponse releaseSeat(Long seatId) throws Exception {
+        FlightSeat seat = flightSeatRepository.findById(seatId)
+                .orElseThrow(() -> new Exception("Seat not found with ID: " + seatId));
+
+        if (Boolean.TRUE.equals(seat.getIsAvailable())) {
+            return FlightSeatResponse.builder()
+                    .id(seat.getId())
+                    .seatCode(seat.getSeatCode())
+                    .cabinClass(seat.getCabinClass())
+                    .priceMultiplier(seat.getPriceMultiplier())
+                    .isAvailable(seat.getIsAvailable())
+                    .isExitRow(seat.getIsExitRow())
+                    .hasExtraLegroom(seat.getHasExtraLegroom())
+                    .isWindow(seat.getIsWindow())
+                    .isAisle(seat.getIsAisle())
+                    .flightInstanceId(seat.getFlightInstance().getId())
+                    .build();
+        }
+
+        seat.setIsAvailable(true);
+        FlightSeat savedSeat = flightSeatRepository.save(seat);
+        flightSeatRepository.flush();
+
+        FlightInstance flightInstance = flightInstanceRepository.findById(seat.getFlightInstance().getId())
+                .orElseThrow(() -> new Exception("Flight instance not found"));
+        int currentAvailable = flightInstance.getAvailableSeats() != null ? flightInstance.getAvailableSeats() : 0;
+        int total = flightInstance.getTotalSeats() != null ? flightInstance.getTotalSeats() : currentAvailable + 1;
+        flightInstance.setAvailableSeats(Math.min(total, currentAvailable + 1));
+        flightInstanceRepository.save(flightInstance);
+
+        return FlightSeatResponse.builder()
+                .id(savedSeat.getId())
+                .seatCode(savedSeat.getSeatCode())
+                .cabinClass(savedSeat.getCabinClass())
+                .priceMultiplier(savedSeat.getPriceMultiplier())
+                .isAvailable(savedSeat.getIsAvailable())
+                .isExitRow(savedSeat.getIsExitRow())
+                .hasExtraLegroom(savedSeat.getHasExtraLegroom())
+                .isWindow(savedSeat.getIsWindow())
+                .isAisle(savedSeat.getIsAisle())
+                .flightInstanceId(savedSeat.getFlightInstance().getId())
+                .build();
     }
 
     @Override

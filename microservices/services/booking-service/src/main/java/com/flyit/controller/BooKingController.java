@@ -28,9 +28,10 @@ public class BookingController {
 
     @DeleteMapping("/hold")
     public ResponseEntity<String> releaseSeatHold(
+            @RequestHeader("X-User-Id") Long userId,
             @RequestParam("flightInstanceId") Long flightInstanceId,
-            @RequestParam("seatId") Long seatId) {
-        bookingService.releaseSeatHold(flightInstanceId, seatId);
+            @RequestParam("seatId") Long seatId) throws Exception {
+        bookingService.releaseSeatHold(flightInstanceId, seatId, String.valueOf(userId));
         return ResponseEntity.ok("Seat hold released successfully.");
     }
 

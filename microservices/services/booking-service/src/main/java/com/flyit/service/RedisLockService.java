@@ -1,6 +1,7 @@
 package com.flyit.service;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -8,6 +9,7 @@ import java.time.Duration;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class RedisLockService {
 
     private final StringRedisTemplate redisTemplate;
@@ -33,9 +35,27 @@ public class RedisLockService {
     }
 
     /**
-     * Releases the temporary hold (called after payment succeeds and MySQL lock is secured, or if checkout is manually aborted).
+     * Authenticated release: Releases the temporary hold only if held by the requesting user.
      */
-    public void releaseTemporaryHold(Long flightInstanceId, Long seatId) {
+    public boolean releaseTemporaryHold(Long flightInstanceId, Long seatId, String userId) {
+        String key = "seat_lock:" + flightInstanceId + ":" + seatId;
+        String currentHolder = redisTemplate.opsForValue().get(key);
+        if (currentHolder == null) {
+            return true; // Already expired or released
+        }
+        if (userId != null && userId.equals(currentHolder)) {
+            Boolean deleted = redisTemplate.delete(key);
+            return Boolean.TRUE.equals(deleted);
+        }
+        log.warn("Unauthorized attempt to release seat hold on key {} by user {}. Current holder is {}",
+                key, userId, currentHolder);
+        return false;
+    }
+
+    /**
+     * Internal force release (called after MySQL lock is secured upon confirmation).
+     */
+    public void forceReleaseTemporaryHold(Long flightInstanceId, Long seatId) {
         String key = "seat_lock:" + flightInstanceId + ":" + seatId;
         redisTemplate.delete(key);
     }

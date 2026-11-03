@@ -15,8 +15,13 @@ public class FlightSeatController {
     private final FlightSeatService flightSeatService;
 
     @PutMapping("/{id}/reserve")
-    public ResponseEntity<FlightSeatResponse> reserveSeat( @PathVariable("id") Long id) throws Exception {
-       return  ResponseEntity.ok(flightSeatService.reserveSeat(id));
+    public ResponseEntity<FlightSeatResponse> reserveSeat(@PathVariable("id") Long id) throws Exception {
+       return ResponseEntity.ok(flightSeatService.reserveSeat(id));
+    }
+
+    @PutMapping("/{id}/release")
+    public ResponseEntity<FlightSeatResponse> releaseSeat(@PathVariable("id") Long id) throws Exception {
+       return ResponseEntity.ok(flightSeatService.releaseSeat(id));
     }
 
     @GetMapping("/flight/{flightInstanceId}/seat-map")
