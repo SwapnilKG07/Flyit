@@ -10,4 +10,5 @@ public interface FlightSeatService {
     public FlightSeatResponse releaseSeat(Long seatId) throws Exception;
     public List<FlightSeatResponse> getSeatMap(Long flightInstanceId);
     void deleteSeatsByFlightInstance(Long flightInstanceId);
+    void reaccomodateSeatsForAircraftSwap(FlightInstance flightInstance, Long newAircraftId, Long userId) throws Exception;
 }

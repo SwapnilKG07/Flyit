@@ -11,11 +11,15 @@ import com.flyit.repository.FlightInstanceRepository;
 import com.flyit.service.FlightSeatService;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class FlightSeatServiceImpl implements FlightSeatService {
@@ -23,8 +27,7 @@ public class FlightSeatServiceImpl implements FlightSeatService {
     private final AirlineClient airlineClient;
     private final FlightInstanceRepository flightInstanceRepository;
 
-    @Override
-    public void generateSeatsForFlight(FlightInstance flightInstance, Long aircraftId, Long userId) {
+    private List<FlightSeat> buildSeatMap(FlightInstance flightInstance, Long aircraftId, Long userId, AircraftResponse aircraft) {
         SeatMapResponse blueprint = null;
         try {
             if (userId != null) {
@@ -67,16 +70,18 @@ public class FlightSeatServiceImpl implements FlightSeatService {
 
         // Fallback: If no explicit blueprint decks exist, generate standard physical seat map from aircraft capacities
         if (generatedSeats.isEmpty()) {
-            AircraftResponse aircraft = null;
-            try {
-                aircraft = airlineClient.getAircraftById(aircraftId);
-            } catch (Exception ignored) {}
+            AircraftResponse ac = aircraft;
+            if (ac == null) {
+                try {
+                    ac = airlineClient.getAircraftById(aircraftId);
+                } catch (Exception ignored) {}
+            }
 
-            if (aircraft != null) {
+            if (ac != null) {
                 int currentRow = 1;
 
                 // 1. First Class (4 seats per row: A, C, D, F)
-                int firstSeats = aircraft.getFirstClassSeats() != null ? aircraft.getFirstClassSeats() : 0;
+                int firstSeats = ac.getFirstClassSeats() != null ? ac.getFirstClassSeats() : 0;
                 int firstCreated = 0;
                 while (firstCreated < firstSeats) {
                     String[] codes = {"A", "C", "D", "F"};
@@ -99,7 +104,7 @@ public class FlightSeatServiceImpl implements FlightSeatService {
                 }
 
                 // 2. Business Class (4 seats per row: A, C, D, F)
-                int bizSeats = aircraft.getBusinessSeats() != null ? aircraft.getBusinessSeats() : 0;
+                int bizSeats = ac.getBusinessSeats() != null ? ac.getBusinessSeats() : 0;
                 int bizCreated = 0;
                 while (bizCreated < bizSeats) {
                     String[] codes = {"A", "C", "D", "F"};
@@ -122,7 +127,7 @@ public class FlightSeatServiceImpl implements FlightSeatService {
                 }
 
                 // 3. Premium Economy (6 seats per row: A, B, C, D, E, F)
-                int premSeats = aircraft.getPremiumEconomySeats() != null ? aircraft.getPremiumEconomySeats() : 0;
+                int premSeats = ac.getPremiumEconomySeats() != null ? ac.getPremiumEconomySeats() : 0;
                 int premCreated = 0;
                 while (premCreated < premSeats) {
                     String[] codes = {"A", "B", "C", "D", "E", "F"};
@@ -145,9 +150,9 @@ public class FlightSeatServiceImpl implements FlightSeatService {
                 }
 
                 // 4. Economy Class (6 seats per row: A, B, C, D, E, F)
-                int econSeats = aircraft.getEconomySeats() != null ? aircraft.getEconomySeats() : 0;
-                int totalCapacity = aircraft.getTotalSeats() != null ? aircraft.getTotalSeats() :
-                        (aircraft.getSeatingCapacity() != null ? aircraft.getSeatingCapacity() : 0);
+                int econSeats = ac.getEconomySeats() != null ? ac.getEconomySeats() : 0;
+                int totalCapacity = ac.getTotalSeats() != null ? ac.getTotalSeats() :
+                        (ac.getSeatingCapacity() != null ? ac.getSeatingCapacity() : 0);
                 int accountedSoFar = firstCreated + bizCreated + premCreated;
                 if (econSeats == 0 && totalCapacity > accountedSoFar) {
                     econSeats = totalCapacity - accountedSoFar;
@@ -177,6 +182,12 @@ public class FlightSeatServiceImpl implements FlightSeatService {
                 }
             }
         }
+        return generatedSeats;
+    }
+
+    @Override
+    public void generateSeatsForFlight(FlightInstance flightInstance, Long aircraftId, Long userId) {
+        List<FlightSeat> generatedSeats = buildSeatMap(flightInstance, aircraftId, userId, null);
 
         // Save them all in ONE massive, lightning-fast batch insert!
         if (!generatedSeats.isEmpty()) {
@@ -187,6 +198,112 @@ public class FlightSeatServiceImpl implements FlightSeatService {
                 flightInstanceRepository.save(flightInstance);
             }
         }
+    }
+
+    private boolean isCabinClassCompatible(String cabin1, String cabin2) {
+        if (cabin1 == null || cabin2 == null) return true;
+        String c1 = cabin1.toLowerCase();
+        String c2 = cabin2.toLowerCase();
+        if (c1.contains("first") && c2.contains("first")) return true;
+        if (c1.contains("business") && c2.contains("business")) return true;
+        if (c1.contains("premium") && c2.contains("premium")) return true;
+        if (c1.contains("economy") && c2.contains("economy")) return true;
+        return false;
+    }
+
+    @Override
+    @Transactional
+    public void reaccomodateSeatsForAircraftSwap(FlightInstance flightInstance, Long newAircraftId, Long userId) throws Exception {
+        AircraftResponse newAircraft = airlineClient.getAircraftById(newAircraftId);
+        if (newAircraft == null) {
+            throw new Exception("Replacement aircraft not found with ID: " + newAircraftId);
+        }
+
+        // 1. Fetch currently booked seats on this flight instance
+        List<FlightSeat> currentSeats = flightSeatRepository.findByFlightInstanceId(flightInstance.getId());
+        List<FlightSeat> bookedSeats = currentSeats.stream()
+                .filter(s -> Boolean.FALSE.equals(s.getIsAvailable()))
+                .toList();
+
+        int confirmedPassengerCount = bookedSeats.size();
+        int newTotalCapacity = newAircraft.getTotalSeats() != null ? newAircraft.getTotalSeats() :
+                (newAircraft.getSeatingCapacity() != null ? newAircraft.getSeatingCapacity() : 0);
+
+        if (newTotalCapacity < confirmedPassengerCount) {
+            throw new Exception("Cannot swap aircraft: The replacement aircraft capacity (" + newTotalCapacity +
+                    ") is less than confirmed passengers (" + confirmedPassengerCount + ").");
+        }
+
+        // Validate cabin class capacities
+        long bookedBusiness = bookedSeats.stream()
+                .filter(s -> s.getCabinClass() != null && s.getCabinClass().toLowerCase().contains("business"))
+                .count();
+        long bookedFirst = bookedSeats.stream()
+                .filter(s -> s.getCabinClass() != null && s.getCabinClass().toLowerCase().contains("first"))
+                .count();
+
+        if (newAircraft.getBusinessSeats() != null && newAircraft.getBusinessSeats() < bookedBusiness) {
+            throw new Exception("Cannot swap aircraft: Replacement aircraft has " + newAircraft.getBusinessSeats() +
+                    " Business seats, but " + bookedBusiness + " passengers are booked in Business Class.");
+        }
+        if (newAircraft.getFirstClassSeats() != null && newAircraft.getFirstClassSeats() < bookedFirst) {
+            throw new Exception("Cannot swap aircraft: Replacement aircraft has " + newAircraft.getFirstClassSeats() +
+                    " First Class seats, but " + bookedFirst + " passengers are booked in First Class.");
+        }
+
+        // 2. Build the new seat map for the replacement aircraft
+        List<FlightSeat> newSeats = buildSeatMap(flightInstance, newAircraftId, userId, newAircraft);
+        if (newSeats.isEmpty()) {
+            throw new Exception("Failed to generate seat layout for the replacement aircraft.");
+        }
+
+        // 3. Re-accommodate confirmed passengers into matching seats on the new aircraft
+        Set<String> assignedNewSeatCodes = new HashSet<>();
+
+        for (FlightSeat oldBooked : bookedSeats) {
+            // Priority 1: Match exact seat code and cabin class
+            FlightSeat match = newSeats.stream()
+                    .filter(ns -> ns.getSeatCode().equalsIgnoreCase(oldBooked.getSeatCode()) &&
+                            isCabinClassCompatible(ns.getCabinClass(), oldBooked.getCabinClass()) &&
+                            !assignedNewSeatCodes.contains(ns.getSeatCode()))
+                    .findFirst()
+                    .orElse(null);
+
+            // Priority 2: Match same cabin class
+            if (match == null) {
+                match = newSeats.stream()
+                        .filter(ns -> isCabinClassCompatible(ns.getCabinClass(), oldBooked.getCabinClass()) &&
+                                !assignedNewSeatCodes.contains(ns.getSeatCode()))
+                        .findFirst()
+                        .orElse(null);
+            }
+
+            // Priority 3: Any remaining available seat
+            if (match == null) {
+                match = newSeats.stream()
+                        .filter(ns -> !assignedNewSeatCodes.contains(ns.getSeatCode()))
+                        .findFirst()
+                        .orElse(null);
+            }
+
+            if (match != null) {
+                match.setIsAvailable(false);
+                assignedNewSeatCodes.add(match.getSeatCode());
+            }
+        }
+
+        // 4. Delete old seat map and save new seat map
+        flightSeatRepository.deleteByFlightInstanceId(flightInstance.getId());
+        flightSeatRepository.saveAll(newSeats);
+
+        // 5. Update flight instance tail and seats
+        flightInstance.setAircraftId(newAircraftId);
+        flightInstance.setTotalSeats(newSeats.size());
+        flightInstance.setAvailableSeats(newSeats.size() - confirmedPassengerCount);
+        flightInstanceRepository.save(flightInstance);
+
+        log.info("Equipment swap completed for flight instance {}: Re-accommodated {} confirmed passengers onto aircraft {}",
+                flightInstance.getId(), confirmedPassengerCount, newAircraft.getCode());
     }
 
     @Override
@@ -218,7 +335,6 @@ public class FlightSeatServiceImpl implements FlightSeatService {
         }
 
         // 5. Update the Parent Cache
-        // (Assuming you inject flightInstanceService into this class)
         FlightInstance flightInstance = flightInstanceRepository.findById(seat.getFlightInstance().getId()).orElseThrow(() -> new Exception("Flight instance not found"));
         flightInstance.setAvailableSeats(flightInstance.getAvailableSeats() - 1);
         flightInstanceRepository.save(flightInstance);
@@ -297,10 +413,10 @@ public class FlightSeatServiceImpl implements FlightSeatService {
                 .stream()
                 .map(seat -> FlightSeatResponse.builder()
                         .id(seat.getId())
-                        .flightInstanceId(seat.getFlightInstance().getId()) // Maps the parent ID
+                        .flightInstanceId(seat.getFlightInstance().getId())
                         .seatCode(seat.getSeatCode())
                         .cabinClass(seat.getCabinClass())
-                        .priceMultiplier(seat.getPriceMultiplier()) // Crucial for frontend pricing
+                        .priceMultiplier(seat.getPriceMultiplier())
                         .isAvailable(seat.getIsAvailable())
                         .isExitRow(seat.getIsExitRow())
                         .hasExtraLegroom(seat.getHasExtraLegroom())

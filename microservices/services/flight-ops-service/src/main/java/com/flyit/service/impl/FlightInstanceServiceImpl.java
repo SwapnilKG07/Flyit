@@ -253,30 +253,36 @@ public class FlightInstanceServiceImpl implements FlightInstanceService {
     @Transactional
     public FlightInstanceResponse assignAircraft(Long userId, Long instanceId, Long aircraftId) throws Exception {
         AirlineResponse airline = airlineClient.getAirlineByOwner(userId);
-        if(airline==null){
+        if (airline == null) {
             throw new Exception("Airline not found with given user id");
         }
 
-        FlightInstance instance = flightInstanceRepository.findById(instanceId).orElseThrow(() -> new Exception("Instance not found"));
-        
-        // --- EQUIPMENT SWAP LOCKING LOGIC ---
-        if (instance.getAircraftId() != null) {
-            // It already has a plane. Check if anyone has booked.
-            if (!instance.getTotalSeats().equals(instance.getAvailableSeats())) {
-                throw new Exception("Cannot swap aircraft. Passengers are already booked on this flight.");
-            }
-            // If nobody booked yet, delete the old seat map so we can generate the new one
-            flightSeatService.deleteSeatsByFlightInstance(instanceId);
-        }
+        FlightInstance instance = flightInstanceRepository.findById(instanceId).orElseThrow(() -> new Exception("Instance not found with ID: " + instanceId));
 
         // 1. Fetch physical plane
         AircraftResponse aircraft = airlineClient.getAircraftById(aircraftId);
-        if(aircraft == null) throw new Exception("Aircraft not found");
-        
+        if (aircraft == null) throw new Exception("Aircraft not found with ID: " + aircraftId);
+
         if (!aircraft.getAirlineId().equals(airline.getId())) {
             throw new Exception("Unauthorized: Aircraft does not belong to your airline.");
         }
-        
+
+        // --- EQUIPMENT SWAP LOGIC ---
+        if (instance.getAircraftId() != null) {
+            boolean hasBookings = instance.getTotalSeats() != null &&
+                    instance.getAvailableSeats() != null &&
+                    !instance.getTotalSeats().equals(instance.getAvailableSeats());
+
+            if (hasBookings) {
+                // Re-accommodate confirmed passengers onto new aircraft layout
+                flightSeatService.reaccomodateSeatsForAircraftSwap(instance, aircraftId, userId);
+                return getFlightInstanceById(instanceId, userId);
+            } else {
+                // If nobody booked yet, delete the old seat map so we can generate the new one
+                flightSeatService.deleteSeatsByFlightInstance(instanceId);
+            }
+        }
+
         // 2. Assign tail and capacity
         instance.setAircraftId(aircraftId);
         instance.setTotalSeats(aircraft.getTotalSeats());
