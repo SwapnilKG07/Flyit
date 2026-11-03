@@ -3,7 +3,7 @@ import { Button } from '@heroui/react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../hooks/useTheme'
-import { Moon, Sun, Ticket, LogOut, LayoutDashboard } from 'lucide-react'
+import { Moon, Sun, Ticket, LogOut, LayoutDashboard, Search } from 'lucide-react'
 import FlyitLogo from '../ui/FlyitLogo'
 
 const AppNavbar: React.FC = () => {
@@ -73,14 +73,22 @@ const AppNavbar: React.FC = () => {
           <>
             <Button
               variant="secondary"
-              className="font-bold rounded-md bg-surface-variant text-tertiary hover:bg-outline-variant/40 h-8 sm:h-9 px-3 text-xs sm:text-sm"
+              className="font-semibold rounded-md bg-surface-variant text-tertiary hover:bg-outline-variant/40 h-8 sm:h-9 px-2 sm:px-3 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5"
+              onPress={() => navigate('/manage-booking')}
+            >
+              <Search className="w-3.5 h-3.5 text-primary shrink-0" />
+              <span className="hidden sm:inline">Find Trip</span>
+            </Button>
+            <Button
+              variant="secondary"
+              className="font-bold rounded-md bg-surface-variant text-tertiary hover:bg-outline-variant/40 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm"
               onPress={() => navigate('/login')}
             >
               Login
             </Button>
             <Button
               variant="primary"
-              className="font-bold rounded-md bg-primary text-on-primary hover:bg-primary/90 h-8 sm:h-9 px-3 text-xs sm:text-sm"
+              className="font-bold rounded-md bg-primary text-on-primary hover:bg-primary/90 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm"
               onPress={() => navigate('/signup')}
             >
               Sign Up

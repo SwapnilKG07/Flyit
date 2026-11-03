@@ -1,4 +1,5 @@
 import apiClient from './apiClient';
+import { publicClient } from './publicClient';
 import type { BookingRequest, BookingResponse } from '../types';
 
 export const bookingApi = {
@@ -18,7 +19,7 @@ export const bookingApi = {
     },
 
     getBookingByReference: async (bookingReference: string): Promise<BookingResponse> => {
-        const response = await apiClient.get<BookingResponse>(`/bookings/reference/${bookingReference}`);
+        const response = await publicClient.get<BookingResponse>(`/bookings/reference/${bookingReference.trim()}`);
         return response.data;
     }
 };

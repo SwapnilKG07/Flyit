@@ -1,4 +1,5 @@
 import React from 'react';
+import { Link } from 'react-router-dom';
 import FlyitLogo from '../ui/FlyitLogo';
 
 export const Footer: React.FC = () => {
@@ -9,6 +10,7 @@ export const Footer: React.FC = () => {
                     <FlyitLogo size="md" showTagline={true} />
                 </div>
                 <div className="flex flex-wrap justify-center gap-6">
+                    <Link to="/manage-booking" className="text-sm text-on-surface-variant hover:text-primary transition-colors font-medium">Manage Booking</Link>
                     <a className="text-sm text-on-surface-variant hover:text-primary transition-colors font-medium" href="#">About Us</a>
                     <a className="text-sm text-on-surface-variant hover:text-primary transition-colors font-medium" href="#">Privacy Policy</a>
                     <a className="text-sm text-on-surface-variant hover:text-primary transition-colors font-medium" href="#">Terms of Service</a>
