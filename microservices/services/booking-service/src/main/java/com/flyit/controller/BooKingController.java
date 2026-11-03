@@ -67,6 +67,20 @@ public class BookingController {
         return ResponseEntity.ok(bookingService.getBookingByReference(bookingReference));
     }
 
+    @PutMapping("/{id}/cancel")
+    public ResponseEntity<BookingResponse> cancelBooking(
+            @RequestHeader("X-User-Id") Long userId,
+            @PathVariable("id") Long id) throws Exception {
+        return ResponseEntity.ok(bookingService.cancelBooking(id, userId));
+    }
+
+    @PutMapping("/reference/{bookingReference}/cancel")
+    public ResponseEntity<BookingResponse> cancelBookingByReference(
+            @PathVariable("bookingReference") String bookingReference,
+            @RequestParam(value = "lastName", required = false) String lastName) throws Exception {
+        return ResponseEntity.ok(bookingService.cancelBookingByReference(bookingReference, lastName));
+    }
+
     @GetMapping("/recent")
     public ResponseEntity<List<BookingResponse>> getRecentBookings() {
         return ResponseEntity.ok(bookingService.getRecentBookings());

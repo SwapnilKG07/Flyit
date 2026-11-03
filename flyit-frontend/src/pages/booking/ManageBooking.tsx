@@ -4,10 +4,11 @@ import AppNavbar from '../../components/layout/AppNavbar';
 import { bookingApi } from '../../api/bookingApi';
 import type { BookingResponse } from '../../types';
 import ETicketModal from '../../features/booking/components/ETicketModal';
+import CancelBookingModal from '../../features/booking/components/CancelBookingModal';
 import { Card, Button, Input, TextField, Label, Typography } from '@heroui/react';
 import { formatDate, formatTime, getDayOffset, getDuration } from '../../utils';
 import FlyitLogo from '../../components/ui/FlyitLogo';
-import { Search, Ticket, Plane, Users, Printer, ArrowRight, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { Search, Ticket, Plane, Users, Printer, ArrowRight, AlertCircle, CheckCircle2, XCircle } from 'lucide-react';
 import toast from 'react-hot-toast';
 
 const ManageBooking: React.FC = () => {
@@ -21,6 +22,24 @@ const ManageBooking: React.FC = () => {
     const [booking, setBooking] = useState<BookingResponse | null>(null);
     const [error, setError] = useState<string | null>(null);
     const [isETicketOpen, setIsETicketOpen] = useState(false);
+    const [isCancelOpen, setIsCancelOpen] = useState(false);
+    const [cancelling, setCancelling] = useState(false);
+
+    const handleConfirmCancel = async () => {
+        if (!booking) return;
+        setCancelling(true);
+        try {
+            const updated = await bookingApi.cancelBookingByReference(booking.bookingReference, lastName);
+            setBooking(updated);
+            setIsCancelOpen(false);
+            toast.success(`Booking ${booking.bookingReference} has been successfully cancelled.`);
+        } catch (err: any) {
+            const msg = err?.response?.data?.message || err?.message || 'Failed to cancel booking.';
+            toast.error(msg);
+        } finally {
+            setCancelling(false);
+        }
+    };
 
     const handleSearch = async (targetPnr?: string) => {
         const queryPnr = (targetPnr || pnr).trim().toUpperCase();
@@ -200,8 +219,15 @@ const ManageBooking: React.FC = () => {
                                         {booking.bookingReference}
                                     </span>
                                 </div>
-                                <span className="text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider bg-success/15 text-success border border-success/30 flex items-center gap-1">
-                                    <CheckCircle2 className="w-3.5 h-3.5" />
+                                <span className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1 ${
+                                    booking.status === 'CONFIRMED'
+                                        ? 'bg-success/15 text-success border border-success/30'
+                                        : booking.status === 'CANCELLED'
+                                        ? 'bg-danger/15 text-danger border border-danger/30'
+                                        : 'bg-outline-variant/20 text-outline'
+                                }`}>
+                                    {booking.status === 'CONFIRMED' && <CheckCircle2 className="w-3.5 h-3.5" />}
+                                    {booking.status === 'CANCELLED' && <XCircle className="w-3.5 h-3.5" />}
                                     {booking.status}
                                 </span>
                             </div>
@@ -305,6 +331,16 @@ const ManageBooking: React.FC = () => {
                             </div>
 
                             <div className="flex items-center gap-3 w-full sm:w-auto">
+                                {booking.status === 'CONFIRMED' && (
+                                    <Button
+                                        variant="outline"
+                                        className="flex-1 sm:flex-initial border-danger/30 text-danger hover:bg-danger/10 font-bold rounded-lg px-4 h-11 flex items-center justify-center gap-2 cursor-pointer transition-colors"
+                                        onPress={() => setIsCancelOpen(true)}
+                                    >
+                                        <XCircle className="w-4 h-4" />
+                                        <span>Cancel Reservation</span>
+                                    </Button>
+                                )}
                                 <Button
                                     variant="secondary"
                                     className="flex-1 sm:flex-initial bg-surface-variant text-foreground font-bold rounded-lg px-4 h-11 flex items-center justify-center gap-2 cursor-pointer hover:bg-outline-variant/40"
@@ -333,6 +369,15 @@ const ManageBooking: React.FC = () => {
                 isOpen={isETicketOpen}
                 onClose={() => setIsETicketOpen(false)}
                 booking={booking}
+            />
+
+            {/* Cancel Booking Confirmation Modal */}
+            <CancelBookingModal
+                isOpen={isCancelOpen}
+                onClose={() => setIsCancelOpen(false)}
+                booking={booking}
+                onConfirmCancel={handleConfirmCancel}
+                loading={cancelling}
             />
         </div>
     );

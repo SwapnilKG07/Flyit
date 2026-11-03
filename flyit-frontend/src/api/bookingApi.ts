@@ -23,6 +23,18 @@ export const bookingApi = {
         return response.data;
     },
 
+    cancelBooking: async (id: number): Promise<BookingResponse> => {
+        const response = await apiClient.put<BookingResponse>(`/bookings/${id}/cancel`);
+        return response.data;
+    },
+
+    cancelBookingByReference: async (bookingReference: string, lastName?: string): Promise<BookingResponse> => {
+        const response = await publicClient.put<BookingResponse>(`/bookings/reference/${bookingReference.trim()}/cancel`, null, {
+            params: lastName ? { lastName: lastName.trim() } : {}
+        });
+        return response.data;
+    },
+
     holdSeat: async (flightInstanceId: number, seatId: number): Promise<string> => {
         const response = await apiClient.post<string>('/bookings/hold', {
             flightInstanceId,

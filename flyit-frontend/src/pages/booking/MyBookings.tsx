@@ -1,13 +1,15 @@
 import FlyitLogo from '../../components/ui/FlyitLogo';
 import React, { useState, useMemo } from 'react';
 import AppNavbar from '../../components/layout/AppNavbar';
-import { useGetMyBookings } from '../../features/booking/hooks/useBookingOperations';
+import { useGetMyBookings, useCancelBooking } from '../../features/booking/hooks/useBookingOperations';
+import CancelBookingModal from '../../features/booking/components/CancelBookingModal';
+import toast from 'react-hot-toast';
 import type { BookingResponse } from '../../types';
 import ETicketModal from '../../features/booking/components/ETicketModal';
 import { Button, Card, Typography, Input } from '@heroui/react';
 import { formatDate, formatTime, getDayOffset, getDuration } from '../../utils';
 import { useNavigate } from 'react-router-dom';
-import { Plane, Ticket, Users, Printer, AlertCircle, RefreshCw } from 'lucide-react';
+import { Plane, Ticket, Users, Printer, AlertCircle, RefreshCw, XCircle } from 'lucide-react';
 
 const MyBookings: React.FC = () => {
      const navigate = useNavigate();
@@ -16,6 +18,23 @@ const MyBookings: React.FC = () => {
      // Selected booking for viewing E-ticket modal
      const [selectedBooking, setSelectedBooking] = useState<BookingResponse | null>(null);
      const [isETicketOpen, setIsETicketOpen] = useState<boolean>(false);
+
+     // Cancellation state
+     const [cancellingBooking, setCancellingBooking] = useState<BookingResponse | null>(null);
+     const { cancel, cancelling } = useCancelBooking();
+
+     const handleConfirmCancel = async () => {
+          if (!cancellingBooking) return;
+          try {
+               await cancel(cancellingBooking.id);
+               toast.success(`Booking ${cancellingBooking.bookingReference} has been successfully cancelled.`);
+               setCancellingBooking(null);
+               refetch();
+          } catch (err: any) {
+               const msg = err?.response?.data?.message || err?.message || 'Failed to cancel booking.';
+               toast.error(msg);
+          }
+     };
 
      // Search and filter state
      const [searchQuery, setSearchQuery] = useState<string>('');
@@ -219,11 +238,14 @@ const MyBookings: React.FC = () => {
                                                                  {booking.bookingReference}
                                                             </span>
                                                        </div>
-                                                       <span className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider ${
+                                                       <span className={`text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1 ${
                                                             isConfirmed 
                                                                  ? 'bg-success/15 text-success border border-success/30' 
+                                                                 : booking.status === 'CANCELLED'
+                                                                 ? 'bg-danger/15 text-danger border border-danger/30'
                                                                  : 'bg-outline-variant/20 text-outline'
                                                        }`}>
+                                                            {booking.status === 'CANCELLED' && <XCircle className="w-3.5 h-3.5" />}
                                                             {booking.status}
                                                        </span>
                                                   </div>
@@ -339,6 +361,15 @@ const MyBookings: React.FC = () => {
                     isOpen={isETicketOpen}
                     onClose={() => setIsETicketOpen(false)}
                     booking={selectedBooking}
+               />
+
+               {/* Cancel Booking Confirmation Modal */}
+               <CancelBookingModal
+                    isOpen={!!cancellingBooking}
+                    onClose={() => setCancellingBooking(null)}
+                    booking={cancellingBooking}
+                    onConfirmCancel={handleConfirmCancel}
+                    loading={cancelling}
                />
           </div>
      );

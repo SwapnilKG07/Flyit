@@ -180,6 +180,90 @@ public class BookingServiceImpl {
         return mapToBookingResponse(booking);
     }
 
+    @Transactional(rollbackOn = Exception.class)
+    public BookingResponse cancelBooking(Long id, Long userId) throws Exception {
+        Booking booking = bookingRepository.findByIdAndUserId(id, userId)
+                .orElseThrow(() -> new Exception("Booking not found with ID: " + id));
+        return processCancellation(booking);
+    }
+
+    @Transactional(rollbackOn = Exception.class)
+    public BookingResponse cancelBookingByReference(String bookingReference, String lastName) throws Exception {
+        Booking booking = bookingRepository.findByBookingReference(bookingReference)
+                .orElseThrow(() -> new Exception("Booking not found with reference: " + bookingReference));
+
+        if (lastName != null && !lastName.trim().isEmpty()) {
+            boolean matches = booking.getPassengers() != null && booking.getPassengers().stream()
+                    .anyMatch(p -> p.getLastName() != null && p.getLastName().equalsIgnoreCase(lastName.trim()));
+            if (!matches) {
+                throw new Exception("Passenger verification failed. Last name does not match booking records.");
+            }
+        }
+        return processCancellation(booking);
+    }
+
+    private BookingResponse processCancellation(Booking booking) throws Exception {
+        if ("CANCELLED".equalsIgnoreCase(booking.getStatus())) {
+            throw new Exception("This booking has already been cancelled.");
+        }
+
+        // Validate flight has not already departed
+        FlightInstanceResponse flightInstanceResponse = null;
+        try {
+            flightInstanceResponse = flightOpsClient.getFlightInstanceById(booking.getFlightInstanceId(), 1L);
+        } catch (Exception e) {
+            log.warn("Could not fetch flight instance {} for booking {}", booking.getFlightInstanceId(), booking.getId(), e);
+        }
+
+        if (flightInstanceResponse != null && flightInstanceResponse.getDepartureDateTime() != null) {
+            if (flightInstanceResponse.getDepartureDateTime().isBefore(LocalDateTime.now())) {
+                throw new Exception("Cannot cancel booking because the flight has already departed.");
+            }
+        }
+
+        // Release seats in flight-ops-service
+        if (booking.getPassengers() != null) {
+            for (Passenger p : booking.getPassengers()) {
+                if (p.getSeatId() != null) {
+                    try {
+                        flightOpsClient.releaseSeat(p.getSeatId());
+                        log.info("Released seatId {} for cancelled booking {}", p.getSeatId(), booking.getBookingReference());
+                    } catch (Exception e) {
+                        log.error("Failed to release seatId {} during booking cancellation: {}", p.getSeatId(), e.getMessage());
+                    }
+                }
+            }
+        }
+
+        // Mark as CANCELLED
+        booking.setStatus("CANCELLED");
+        Booking updatedBooking = bookingRepository.save(booking);
+
+        // Record Transactional Outbox Event for Notification / Async consumers
+        try {
+            Map<String, Object> cancelPayload = new HashMap<>();
+            cancelPayload.put("bookingReference", updatedBooking.getBookingReference());
+            cancelPayload.put("userId", updatedBooking.getUserId());
+            cancelPayload.put("flightInstanceId", updatedBooking.getFlightInstanceId());
+            cancelPayload.put("status", "CANCELLED");
+            cancelPayload.put("cancelledAt", LocalDateTime.now().toString());
+
+            OutboxEvent outboxEvent = OutboxEvent.builder()
+                    .aggregateType("booking-events")
+                    .aggregateId(updatedBooking.getBookingReference())
+                    .payload(objectMapper.writeValueAsString(cancelPayload))
+                    .createdAt(LocalDateTime.now())
+                    .processed(false)
+                    .build();
+
+            outboxEventRepository.save(outboxEvent);
+        } catch (Exception e) {
+            log.error("Failed to record cancellation event in outbox for booking {}", updatedBooking.getBookingReference(), e);
+        }
+
+        return mapToBookingResponse(updatedBooking, flightInstanceResponse);
+    }
+
     private BookingResponse mapToBookingResponse(Booking booking) {
         FlightInstanceResponse flightInstance = null;
         try {

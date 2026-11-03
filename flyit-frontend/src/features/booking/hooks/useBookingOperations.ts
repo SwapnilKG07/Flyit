@@ -117,4 +117,31 @@ export const useGetMyBookings = () => {
      }, [fetchBookings]);
 
      return { bookings, loading, error, refetch: fetchBookings };
-};
+};
+
+
+export const useCancelBooking = () => {
+     const [cancelling, setCancelling] = useState(false);
+
+     const cancel = async (id: number) => {
+          setCancelling(true);
+          try {
+               const updated = await bookingApi.cancelBooking(id);
+               return updated;
+          } finally {
+               setCancelling(false);
+          }
+     };
+
+     const cancelByReference = async (bookingReference: string, lastName?: string) => {
+          setCancelling(true);
+          try {
+               const updated = await bookingApi.cancelBookingByReference(bookingReference, lastName);
+               return updated;
+          } finally {
+               setCancelling(false);
+          }
+     };
+
+     return { cancel, cancelByReference, cancelling };
+};
