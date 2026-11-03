@@ -58,7 +58,7 @@ const AirlineOperations: React.FC = () => {
           {
                accessorKey: 'economyPrice',
                header: 'BASE PRICE',
-               cell: ({ row }) => `$${row.original.economyPrice}`
+               cell: ({ row }) => `₹${row.original.economyPrice?.toLocaleString('en-IN') || row.original.economyPrice}`
           },
           {
                id: 'status',

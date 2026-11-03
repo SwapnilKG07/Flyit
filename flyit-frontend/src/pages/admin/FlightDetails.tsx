@@ -53,7 +53,7 @@ const FlightDetails: React.FC = () => {
                                                   Economy
                                              </span>
                                              <div className="font-bold text-lg text-foreground">
-                                                  ${flightResponse.economyPrice?.toLocaleString() || 0}
+                                                  ₹{flightResponse.economyPrice?.toLocaleString('en-IN') || 0}
                                              </div>
                                         </div>
                                         <div className="flex flex-col items-start">
@@ -61,7 +61,7 @@ const FlightDetails: React.FC = () => {
                                                   Business
                                              </span>
                                              <div className="font-bold text-lg text-primary">
-                                                  ${flightResponse.businessPrice?.toLocaleString() || 0}
+                                                  ₹{flightResponse.businessPrice?.toLocaleString('en-IN') || 0}
                                              </div>
                                         </div>
                                         <div className="flex flex-col items-start">
@@ -69,7 +69,7 @@ const FlightDetails: React.FC = () => {
                                                   First Class
                                              </span>
                                              <div className="font-bold text-lg text-secondary">
-                                                  ${flightResponse.firstClassPrice?.toLocaleString() || 0}
+                                                  ₹{flightResponse.firstClassPrice?.toLocaleString('en-IN') || 0}
                                              </div>
                                         </div>
                                    </div>

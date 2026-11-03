@@ -344,7 +344,7 @@ const BaggageSelection: React.FC<BaggageSelectionProps> = ({
                               <p className="text-sm font-bold text-foreground">Added to ticket total</p>
                          </div>
                          <div className="text-right">
-                              <span className="text-xl font-bold text-primary font-mono">+₹{subtotal.toLocaleString()}</span>
+                              <span className="text-xl font-bold text-primary font-mono">+₹{subtotal.toLocaleString('en-IN')}</span>
                          </div>
                     </div>
                )}

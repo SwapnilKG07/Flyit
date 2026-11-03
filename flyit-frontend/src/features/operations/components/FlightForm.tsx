@@ -191,7 +191,7 @@ const FlightForm: React.FC<FlightFormProps> = ({
 
 
                <section>
-                    <Typography type='body' className="font-bold mb-2 text-primary text-sm">Pricing (Per Seat)</Typography>
+                    <Typography type='body' className="font-bold mb-2 text-primary text-sm">Pricing (Per Seat in ₹)</Typography>
 
                     <div className="flex flex-col gap-4 mt-4">
                          <TextField isInvalid={!!errors.economyPrice} className="w-full flex flex-col gap-1">
@@ -199,7 +199,7 @@ const FlightForm: React.FC<FlightFormProps> = ({
                                    name="economyPrice"
                                    control={control}
                                    render={({ field }) => (
-                                        <Input {...field} aria-label="Economy Class Price" value={field.value?.toString() || ''} id='economyPrice' type="number" placeholder="Economy Class Price" variant="secondary" className='rounded-md' onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))} />
+                                        <Input {...field} aria-label="Economy Class Price" value={field.value?.toString() || ''} id='economyPrice' type="number" placeholder="Economy Class Price (₹)" variant="secondary" className='rounded-md' onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))} />
                                    )}
                               />
                               {errors.economyPrice && <span className="text-red-500 text-xs">{errors.economyPrice.message}</span>}
@@ -210,7 +210,7 @@ const FlightForm: React.FC<FlightFormProps> = ({
                                    name="businessPrice"
                                    control={control}
                                    render={({ field }) => (
-                                        <Input {...field} aria-label="Business Class Price" value={field.value?.toString() || ''} id='businessPrice' type="number" placeholder="Business Class Price" variant="secondary" className='rounded-md' onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))} />
+                                        <Input {...field} aria-label="Business Class Price" value={field.value?.toString() || ''} id='businessPrice' type="number" placeholder="Business Class Price (₹)" variant="secondary" className='rounded-md' onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))} />
                                    )}
                               />
                               {errors.businessPrice && <span className="text-red-500 text-xs">{errors.businessPrice.message}</span>}
@@ -221,7 +221,7 @@ const FlightForm: React.FC<FlightFormProps> = ({
                                    name="firstClassPrice"
                                    control={control}
                                    render={({ field }) => (
-                                        <Input {...field} aria-label="First Class Price" value={field.value?.toString() || ''} id='firstClassPrice' type="number" placeholder="First Class Price" variant="secondary" className='rounded-md' onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))} />
+                                        <Input {...field} aria-label="First Class Price" value={field.value?.toString() || ''} id='firstClassPrice' type="number" placeholder="First Class Price (₹)" variant="secondary" className='rounded-md' onChange={(e) => field.onChange(e.target.value === '' ? '' : Number(e.target.value))} />
                                    )}
                               />
                               {errors.firstClassPrice && <span className="text-red-500 text-xs">{errors.firstClassPrice.message}</span>}

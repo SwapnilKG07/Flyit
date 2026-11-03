@@ -152,18 +152,18 @@ const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({
                     <div className="flex flex-col gap-1.5 py-3 border-b border-outline-variant/30 text-xs">
                          <div className="flex justify-between text-outline">
                               <span>Flight Fare ({maxPassengers} {maxPassengers === 1 ? 'ticket' : 'tickets'})</span>
-                              <span>₹ {flightFare?.toLocaleString()}</span>
+                              <span>₹ {flightFare?.toLocaleString('en-IN')}</span>
                          </div>
                          <div className="flex justify-between text-primary font-semibold">
                               <span>Baggage & Extras</span>
-                              <span>+₹ {ancillaryTotal.toLocaleString()}</span>
+                              <span>+₹ {ancillaryTotal.toLocaleString('en-IN')}</span>
                          </div>
                     </div>
                )}
 
                <div className='flex flex-row justify-between items-end my-4'>
                     <Typography type='body-sm' className='text-tertiary'>Total Amount</Typography>
-                    <Typography type='h2' className='text-primary'>{currentTotal ? `₹ ${currentTotal.toLocaleString()}` : '-'}</Typography>
+                    <Typography type='h2' className='text-primary'>{currentTotal ? `₹ ${currentTotal.toLocaleString('en-IN')}` : '-'}</Typography>
                </div>
                <Button 
                     onClick={() => moveToNextStep(currentStep + 1)} 

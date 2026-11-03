@@ -133,7 +133,7 @@ const FlightsDisplayCard: React.FC<FlightsDisplayCardProps> = ({ data, hideBooki
 
                                 <div className="flex items-baseline gap-2">
                                     <Typography type="h2" className="text-primary font-bold text-2xl sm:text-3xl mb-0.5 md:mb-1">
-                                        ₹{pricing.economyPrice}
+                                        ₹{pricing.economyPrice?.toLocaleString('en-IN') || 0}
                                     </Typography>
                                 </div>
 
