@@ -112,7 +112,7 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                </div>
 
                {/* 3. The Interactive Aircraft Fuselage Structure */}
-               <div className="relative w-full max-w-md mx-auto py-8">
+               <div className="relative w-full max-w-md mx-auto py-8 overflow-hidden sm:overflow-visible">
                     
                     {/* Visual Aerodynamic Swept Wings (Left & Right) */}
                     <div className="absolute top-[38%] -left-12 sm:-left-20 w-16 sm:w-24 h-48 sm:h-64 pointer-events-none opacity-40 dark:opacity-20 z-0">
@@ -136,7 +136,7 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                     </div>
 
                     {/* Fuselage Container */}
-                    <div className="relative z-10 bg-surface border-4 border-outline-variant/40 rounded-t-[140px] rounded-b-[60px] p-6 sm:p-8 pb-16 shadow-lg flex flex-col items-center">
+                    <div className="relative z-10 bg-surface border-4 border-outline-variant/40 rounded-t-[140px] rounded-b-[60px] p-3.5 sm:p-8 pb-16 shadow-lg flex flex-col items-center">
                          
                          {/* Nose Cone & Cockpit Windshield */}
                          <div className="flex flex-col items-center mb-6 w-full">
@@ -221,7 +221,7 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                                                                  onMouseEnter={() => setHoveredSeat(seat)}
                                                                  onMouseLeave={() => setHoveredSeat(null)}
                                                                  title={`${seat.seatCode} • ${position} • ${seat.cabinClass} ${!matchesCabin ? '(Different Class)' : ''}`}
-                                                                 className={`relative w-9 h-10 sm:w-10 sm:h-11 rounded-t-xl rounded-b-sm border-2 font-bold text-xs flex flex-col items-center justify-center transition-all ${
+                                                                 className={`relative w-8 h-9.5 xs:w-9 xs:h-10 sm:w-10 sm:h-11 rounded-t-xl rounded-b-sm border-2 font-bold text-xs flex flex-col items-center justify-center transition-all ${
                                                                       isSelected
                                                                            ? 'bg-primary border-primary text-on-primary shadow-md scale-105 z-10'
                                                                            : isAvailable

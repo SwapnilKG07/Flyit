@@ -337,24 +337,52 @@ const BookFlight: React.FC = () => {
                          }
                     </div>
                     {currentStep !== 6 && (
-                         <div className="w-full lg:w-[380px] shrink-0">
-                              <BookingSummarySidebar
-                                   flightInstance={instance}
-                                   currentTotal={
-                                        selectedCabin ? passengers * (
-                                             selectedCabin === 'FIRST' ? (instance?.firstClassPrice || 0) :
-                                                  selectedCabin === 'BUSINESS' ? (instance?.businessPrice || 0) :
-                                                       (instance?.economyPrice || 0)
-                                        ) : 0
-                                   }
-                                   selectedSeats={selectedSeats}
-                                   maxPassengers={passengers}
-                                   currentStep={currentStep}
-                                   moveToNextStep={handleNextStep}
-                                   isCurrentStepCompleted={isCurrentStepCompleted()}
-                                   isSubmitting={isSubmitting}
-                              />
-                         </div>
+                         <>
+                              <div className="w-full lg:w-[380px] shrink-0">
+                                   <BookingSummarySidebar
+                                        flightInstance={instance}
+                                        currentTotal={
+                                             selectedCabin ? passengers * (
+                                                  selectedCabin === 'FIRST' ? (instance?.firstClassPrice || 0) :
+                                                       selectedCabin === 'BUSINESS' ? (instance?.businessPrice || 0) :
+                                                            (instance?.economyPrice || 0)
+                                             ) : 0
+                                        }
+                                        selectedSeats={selectedSeats}
+                                        maxPassengers={passengers}
+                                        currentStep={currentStep}
+                                        moveToNextStep={handleNextStep}
+                                        isCurrentStepCompleted={isCurrentStepCompleted()}
+                                        isSubmitting={isSubmitting}
+                                   />
+                              </div>
+
+                              {/* Mobile Sticky Bottom Floating Action Bar */}
+                              <div className="fixed bottom-0 left-0 right-0 z-40 bg-surface/95 backdrop-blur-md border-t border-outline-variant/40 px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.15)] flex items-center justify-between lg:hidden">
+                                   <div className="flex flex-col">
+                                        <div className="flex items-center gap-1.5 text-xs text-outline font-semibold">
+                                             <span>Step {currentStep} of 4</span>
+                                             {selectedSeats.length > 0 && (
+                                                  <>
+                                                       <span>•</span>
+                                                       <span className="text-primary font-bold">{selectedSeats.length} Seat{selectedSeats.length > 1 ? 's' : ''}</span>
+                                                  </>
+                                             )}
+                                        </div>
+                                        <span className="text-xl font-bold text-primary">
+                                             {selectedCabin ? `₹ ${(passengers * (selectedCabin === 'FIRST' ? (instance?.firstClassPrice || 0) : selectedCabin === 'BUSINESS' ? (instance?.businessPrice || 0) : (instance?.economyPrice || 0))).toLocaleString('en-IN')}` : 'Select Class'}
+                                        </span>
+                                   </div>
+                                   <button
+                                        type="button"
+                                        disabled={!isCurrentStepCompleted() || isSubmitting}
+                                        onClick={() => handleNextStep(currentStep + 1)}
+                                        className="px-5 py-2.5 rounded-lg bg-primary text-on-primary font-bold text-sm shadow-md disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer hover:bg-primary/90 transition-all flex items-center gap-1.5"
+                                   >
+                                        {isSubmitting ? 'Processing...' : currentStep === 4 ? 'Confirm & Pay' : 'Continue →'}
+                                   </button>
+                              </div>
+                         </>
                     )}
                </div>
           </div >
