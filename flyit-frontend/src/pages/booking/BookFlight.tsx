@@ -1,25 +1,43 @@
 import React, { useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
+import { useParams, useSearchParams, useNavigate } from 'react-router-dom';
 import toast from 'react-hot-toast';
-import type { FlightSeatResponse } from '../../types';
+import type { FlightSeatResponse, PassengerRequest } from '../../types';
 import AppNavbar from '../../components/layout/AppNavbar';
 import { useGetFlightInstanceById, useGetSeatMap } from '../../features/booking/hooks/useBookingOperations';
 import BookingSummarySidebar from '../../features/booking/components/BookingSummarySidebar';
 import CabinSelection from '../../features/booking/components/CabinSelection';
 import SeatSelection from '../../features/booking/components/SeatSelection';
+import PassengerDetails from '../../features/booking/components/PassengerDetails';
+import FlightsDisplayCard from '../../features/flights/components/FlightsDisplayCard';
+import PaymentMethodSection, { type PaymentMethodType } from '../../features/booking/components/PaymentMethodSection';
+import { useAuth } from '../../context/AuthContext';
 
 
 const BookFlight: React.FC = () => {
      const { flightInstanceId } = useParams();
      const [searchParams] = useSearchParams();
-     const passengers = parseInt(searchParams.get('passengers') || '1');
+     const navigate = useNavigate();
+     const { isAuthenticated } = useAuth();
+     const passengers = Math.max(1, parseInt(searchParams.get('passengers') || '1') || 1);
      const numberedFlightInstanceId = Number.parseInt(flightInstanceId ?? '')
-     
+
      const [selectedCabin, setSelectedCabin] = useState<"ECONOMY" | "BUSINESS" | "FIRST" | null>(null);
      const [selectedSeats, setSelectedSeats] = useState<FlightSeatResponse[]>([]);
+     // 1 = Cabin & Seats, 2 = Passengers, 3 = Review & Pay
+     const [currentStep, setCurrentStep] = useState<number>(1);
 
-     const { instance, loading, error, refetch } = useGetFlightInstanceById(numberedFlightInstanceId);
-     const { seatMap, loading: loadingSeats, refetch: refetchSeats, error: seatsError } = useGetSeatMap(numberedFlightInstanceId); 
+     const [passengersData, setPassengersData] = useState<PassengerRequest[]>(Array.from({ length: passengers }).map(() => ({
+          firstName: '', lastName: '', gender: 'MALE', documentNumber: '', age: '' as any, seatId: 0
+     })));
+
+     const { instance, loading, error } = useGetFlightInstanceById(numberedFlightInstanceId);
+     const { seatMap, loading: loadingSeats } = useGetSeatMap(numberedFlightInstanceId);
+
+     const handlePassengerChange = (index: number, field: keyof PassengerRequest, value: string) => {
+          const updated = [...passengersData];
+          updated[index] = { ...updated[index], [field]: value };
+          setPassengersData(updated);
+     };
 
      const handleSelectSeat = (seat: FlightSeatResponse) => {
           // If already selected, remove it
@@ -38,7 +56,104 @@ const BookFlight: React.FC = () => {
           setSelectedSeats([...selectedSeats, seat]);
      };
 
-     if (!instance) return <>No flight found</>;
+     const isCurrentStepCompleted = (): boolean => {
+          if (currentStep == 1) return !!selectedCabin;
+          if (currentStep == 2) {
+               // All passengers must have first name, last name, and age filled out
+               return passengersData.every(p => 
+                    p.firstName.trim() !== '' && 
+                    p.lastName.trim() !== '' &&
+                    p.age !== undefined && p.age !== '' && Number(p.age) > 0 &&
+                    !!p.gender
+               );
+          }
+          if (currentStep == 3) return selectedSeats.length == passengers;
+          if (currentStep == 4) return true; // Review & Pay is always complete
+          return false;
+     }
+     
+     const [bookingResult, setBookingResult] = useState<any>(null);
+     const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('SANDBOX');
+     const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
+
+     const handleNextStep = async (stepNo: number) => {
+          if (stepNo === 1) {
+               setSelectedSeats([]); // Clear seats whenever navigating back to class selection
+          }
+
+          if (stepNo === 5) {
+               if (!isAuthenticated) {
+                    toast.error("Please log in to confirm your booking.");
+                    const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+                    navigate(`/login?redirect=${returnUrl}`);
+                    return;
+               }
+
+               if (!selectedCabin || selectedSeats.length !== passengers) {
+                    toast.error("Please complete seat and cabin selection before confirming.");
+                    setCurrentStep(1);
+                    return;
+               }
+
+               setIsSubmitting(true);
+               // Final Submit
+               try {
+                    const { bookingApi } = await import('../../api/bookingApi');
+                    const request = {
+                         flightInstanceId: numberedFlightInstanceId,
+                         seatClass: selectedCabin!,
+                         passengers: passengersData.map((p, index) => ({
+                              ...p,
+                              seatId: selectedSeats[index].id,
+                              seatCode: selectedSeats[index].seatCode
+                         }))
+                    };
+                    const res = await bookingApi.confirmBooking(request);
+                    setBookingResult(res);
+                    toast.success("Booking Confirmed Successfully!");
+                    setCurrentStep(6);
+               } catch (e: any) {
+                    toast.error(e?.response?.data?.message || "Failed to confirm booking.");
+               } finally {
+                    setIsSubmitting(false);
+               }
+               return;
+          }
+          if (stepNo > currentStep && !isCurrentStepCompleted()) {
+               return;
+          }
+          setCurrentStep(stepNo);
+     };
+
+     if (loading) {
+          return (
+               <div className="min-h-screen bg-background">
+                    <AppNavbar />
+                    <div className="flex flex-col items-center justify-center py-32 text-center">
+                         <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin mb-4" />
+                         <p className="text-outline text-base font-medium">Loading flight details...</p>
+                    </div>
+               </div>
+          );
+     }
+
+     if (!instance || error) {
+          return (
+               <div className="min-h-screen bg-background">
+                    <AppNavbar />
+                    <div className="flex flex-col items-center justify-center py-32 text-center px-4">
+                         <div className="w-16 h-16 bg-danger/10 text-danger rounded-2xl flex items-center justify-center mb-4">
+                              <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                         </div>
+                         <h1 className="text-2xl font-bold text-foreground mb-2">Flight Not Found</h1>
+                         <p className="text-outline max-w-md mb-6">The flight you are trying to book could not be found or has departed.</p>
+                         <a href="/search" className="bg-primary text-on-primary px-6 py-2.5 rounded-md font-bold text-sm hover:opacity-90 transition-opacity">
+                              Back to Search
+                         </a>
+                    </div>
+               </div>
+          );
+     }
 
      return (
           <div className="min-h-screen bg-background pb-24">
@@ -47,28 +162,200 @@ const BookFlight: React.FC = () => {
                     {/* two sections on phone screen it should not be stickey innstead should be at last*/}
                     {/* left */}
                     <div className="flex-1 min-w-0">
-                         <CabinSelection 
-                              firstClassPrice={instance?.firstClassPrice} 
-                              selectedCabin={selectedCabin} 
-                              businessPrice={instance?.businessPrice} 
-                              economyPrice={instance?.economyPrice} 
-                              onSelectCabin={(c, price) => setSelectedCabin(c)} 
-                         />
-                         <SeatSelection seats={seatMap ?? []} selectedCabin={selectedCabin} onSelectSeat={handleSelectSeat} selectedSeats={selectedSeats} />
+                         {
+                              currentStep == 1 &&
+                              <CabinSelection
+                                   firstClassPrice={instance?.firstClassPrice}
+                                   selectedCabin={selectedCabin}
+                                   businessPrice={instance?.businessPrice}
+                                   economyPrice={instance?.economyPrice}
+                                   onSelectCabin={(c) => {
+                                        setSelectedSeats([]); // Always clear seats when changing or selecting cabin
+                                        setSelectedCabin(c);
+                                   }}
+                              />
+                         }
+                         {
+                              currentStep == 2 &&
+                              <PassengerDetails 
+                                   passengers={passengersData} 
+                                   onPassengerChange={handlePassengerChange} 
+                              />
+                         }
+                         {
+                              currentStep == 3 && <SeatSelection isLoading={loadingSeats} seats={seatMap ?? []} selectedCabin={selectedCabin} onSelectSeat={handleSelectSeat} selectedSeats={selectedSeats} />
+                         }
+                         {
+                              currentStep == 4 && (
+                                   <div className="flex flex-col gap-6 w-full">
+                                        <div>
+                                             <h1 className="text-3xl font-bold">Review Your Trip</h1>
+                                             <p className="text-outline">Please review your selections before completing the booking.</p>
+                                        </div>
+
+                                        {!isAuthenticated && (
+                                             <div className="bg-primary/10 border border-primary/30 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                                                  <div>
+                                                       <p className="text-sm font-bold text-foreground">Sign in to save this booking</p>
+                                                       <p className="text-xs text-outline">You are booking as a guest. Please log in so this reservation is linked to your account.</p>
+                                                  </div>
+                                                  <button
+                                                       type="button"
+                                                       onClick={() => {
+                                                            const returnUrl = encodeURIComponent(window.location.pathname + window.location.search);
+                                                            navigate(`/login?redirect=${returnUrl}`);
+                                                       }}
+                                                       className="px-4 py-2 bg-primary text-on-primary text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors whitespace-nowrap cursor-pointer shadow-xs"
+                                                  >
+                                                       Log In Now
+                                                  </button>
+                                             </div>
+                                        )}
+
+                                        {/* Flight Details Card */}
+                                        <FlightsDisplayCard data={instance} hideBookingAction={true} />
+
+                                        {/* Passenger Details Cards */}
+                                        <div className="flex flex-col gap-4">
+                                             {passengersData.map((p, i) => (
+                                                  <div key={i} className="flex flex-col p-6 bg-surface border border-outline-variant/30 rounded-xl shadow-sm">
+                                                       <div className="flex items-center gap-2 mb-4 font-bold text-primary">
+                                                            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                                                            Passenger {i + 1}
+                                                       </div>
+                                                       <div className="flex justify-between items-end w-full">
+                                                            <div>
+                                                                 <p className="font-bold text-lg">{p.firstName} {p.lastName}</p>
+                                                                 <p className="text-sm text-outline mt-1">{p.gender} • {p.age} years old</p>
+                                                                 {p.documentNumber && <p className="text-sm text-outline">ID: {p.documentNumber}</p>}
+                                                            </div>
+                                                            <div className="text-right">
+                                                                 <p className="text-xs text-outline mb-1">Selected Seat</p>
+                                                                 <p className="font-bold text-primary text-2xl">{selectedSeats[i]?.seatCode}</p>
+                                                                 <p className="text-xs font-bold text-outline-variant uppercase bg-outline-variant/10 px-2 py-1 rounded-md mt-2 inline-block">
+                                                                      {selectedCabin}
+                                                                 </p>
+                                                            </div>
+                                                       </div>
+                                                  </div>
+                                             ))}
+                                        </div>
+
+                                        {/* Payment Method Simulator */}
+                                        <PaymentMethodSection
+                                             totalAmount={(selectedCabin ? passengers * (selectedCabin === 'FIRST' ? (instance?.firstClassPrice || 0) : selectedCabin === 'BUSINESS' ? (instance?.businessPrice || 0) : (instance?.economyPrice || 0)) : 0)}
+                                             selectedMethod={paymentMethod}
+                                             onSelectMethod={setPaymentMethod}
+                                        />
+                                   </div>
+                              )
+                         }
+                         {
+                              currentStep == 6 && (
+                                   <div className="flex flex-col items-center justify-center py-10 text-center print:py-0 w-full max-w-2xl mx-auto">
+                                        <div className="w-16 h-16 bg-success/20 text-success rounded-2xl flex items-center justify-center mb-6 print:hidden">
+                                             <svg className="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="3" d="M5 13l4 4L19 7"></path></svg>
+                                        </div>
+                                        
+                                        <h1 className="text-3xl font-bold mb-2 print:hidden text-foreground">Booking Confirmed!</h1>
+                                        <p className="text-outline-variant text-sm max-w-md mx-auto mb-8 print:hidden">
+                                             Your flight from {instance.departureAirport.city.name} to {instance.arrivalAirport.city.name} is successfully booked. An email confirmation has been sent to your registered address.
+                                        </p>
+
+                                        {/* The Ticket Card */}
+                                        <div id="ticket-card" className="w-full bg-surface border border-outline-variant/30 rounded-2xl shadow-sm text-left mb-6 overflow-hidden print:border-none print:shadow-none print:w-full">
+                                             <div className="p-6">
+                                                  <div className="flex justify-between items-start mb-6 border-b border-outline-variant/30 pb-6">
+                                                       <div>
+                                                            <p className="text-xs font-bold text-outline uppercase tracking-wider mb-1">Booking Reference</p>
+                                                            <div className="flex items-center gap-2">
+                                                                 <span className="text-2xl font-bold tracking-widest text-foreground">{bookingResult?.bookingReference || 'N/A'}</span>
+                                                                 <button className="text-primary hover:bg-primary/10 p-1 rounded print:hidden" onClick={() => { navigator.clipboard.writeText(bookingResult?.bookingReference || ''); }}>
+                                                                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+                                                                 </button>
+                                                            </div>
+                                                       </div>
+                                                       <div className="text-right">
+                                                            <p className="text-xs font-bold text-outline uppercase tracking-wider mb-1">Passenger</p>
+                                                            <p className="text-lg font-bold text-foreground">
+                                                                 {passengersData.length > 1 ? `${passengersData[0].firstName} ${passengersData[0].lastName} +${passengersData.length - 1}` : `${passengersData[0].firstName} ${passengersData[0].lastName}`}
+                                                            </p>
+                                                       </div>
+                                                  </div>
+
+                                                  <div className="flex justify-between items-center mb-6">
+                                                       <div className="flex items-center gap-3">
+                                                            <span className="text-2xl font-bold">{instance.departureAirport.iataCode}</span>
+                                                            <svg className="w-5 h-5 text-outline-variant rotate-45" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8"></path></svg>
+                                                            <span className="text-2xl font-bold">{instance.arrivalAirport.iataCode}</span>
+                                                       </div>
+                                                       <div className="bg-primary/10 text-primary font-bold text-xs px-3 py-1 rounded-full uppercase tracking-wider">
+                                                            {selectedCabin}
+                                                       </div>
+                                                  </div>
+
+                                                  <div className="flex justify-between items-end">
+                                                       <div>
+                                                            <p className="text-xs text-outline mb-1">Date</p>
+                                                            <p className="font-semibold">{new Date(instance.departureDateTime).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</p>
+                                                       </div>
+                                                       <div className="text-right">
+                                                            <p className="text-xs text-outline mb-1">Seat(s)</p>
+                                                            <p className="font-semibold">{selectedSeats.map(s => s.seatCode).join(', ')}</p>
+                                                       </div>
+                                                  </div>
+                                             </div>
+                                        </div>
+
+                                        <div className="flex flex-col sm:flex-row gap-4 w-full print:hidden">
+                                             <button 
+                                                  onClick={() => window.print()}
+                                                  className="flex-1 bg-foreground text-background hover:bg-foreground/90 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                                             >
+                                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                                                  Download E-Ticket
+                                             </button>
+                                             <button 
+                                                  className="flex-1 bg-surface border border-outline-variant/40 hover:bg-surface-variant/50 py-3 rounded-xl font-bold flex items-center justify-center gap-2 transition-colors"
+                                             >
+                                                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path></svg>
+                                                  Add to Wallet
+                                             </button>
+                                        </div>
+
+                                        <div className="flex items-center gap-4 mt-6 print:hidden">
+                                             <a href="/my-bookings" className="text-primary hover:underline text-sm font-bold">
+                                                  View in My Bookings →
+                                             </a>
+                                             <span className="text-outline-variant">•</span>
+                                             <a href="/" className="text-outline hover:text-foreground text-sm font-semibold">
+                                                  Back to Home
+                                             </a>
+                                        </div>
+                                   </div>
+                              )
+                         }
                     </div>
-                    <div className="w-full lg:w-[380px] shrink-0">
-                         <BookingSummarySidebar 
-                              flightInstance={instance} 
-                              currentTotal={
-                                   selectedSeats.length * (
-                                        selectedCabin === 'FIRST' ? (instance?.firstClassPrice || 0) :
-                                        selectedCabin === 'BUSINESS' ? (instance?.businessPrice || 0) :
-                                        (instance?.economyPrice || 0)
-                                   )
-                              } 
-                              passengerCount={`${selectedSeats.length} / ${passengers} Seats`} 
-                         />
-                    </div>
+                    {currentStep !== 6 && (
+                         <div className="w-full lg:w-[380px] shrink-0">
+                              <BookingSummarySidebar
+                                   flightInstance={instance}
+                                   currentTotal={
+                                        selectedCabin ? passengers * (
+                                             selectedCabin === 'FIRST' ? (instance?.firstClassPrice || 0) :
+                                                  selectedCabin === 'BUSINESS' ? (instance?.businessPrice || 0) :
+                                                       (instance?.economyPrice || 0)
+                                        ) : 0
+                                   }
+                                   selectedSeats={selectedSeats}
+                                   maxPassengers={passengers}
+                                   currentStep={currentStep}
+                                   moveToNextStep={handleNextStep}
+                                   isCurrentStepCompleted={isCurrentStepCompleted()}
+                                   isSubmitting={isSubmitting}
+                              />
+                         </div>
+                    )}
                </div>
           </div >
      );

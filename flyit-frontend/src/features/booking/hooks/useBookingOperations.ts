@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { type FlightSeatResponse, type FlightInstanceResponse } from "../../../types";
+import { type FlightSeatResponse, type FlightInstanceResponse, type BookingResponse } from "../../../types";
 import { instanceApi } from "../../../api/instanceApi";
+import { bookingApi } from "../../../api/bookingApi";
 import axios from "axios";
 import { seatApi } from "../../../api/seatApi";
 
@@ -79,3 +80,35 @@ export const useGetSeatMap = (flightInstanceId?: number) => {
 
      return { seatMap, loading, error, refetch: fetchSeatMap };
 }
+
+export const useGetMyBookings = () => {
+     const [bookings, setBookings] = useState<BookingResponse[]>([]);
+     const [loading, setLoading] = useState<boolean>(true);
+     const [error, setError] = useState<string | null>(null);
+
+     const fetchBookings = useCallback(async () => {
+          setLoading(true);
+          setError(null);
+          try {
+               const data = await bookingApi.getMyBookings();
+               setBookings(data || []);
+          } catch (error) {
+               if (axios.isAxiosError(error)) {
+                    const serverMessage = error.response?.data?.message || error.response?.data;
+                    const fallbackMessage = error.message;
+                    setError(typeof serverMessage === 'string' ? serverMessage : fallbackMessage);
+               } else {
+                    const genericError = error as Error;
+                    setError(genericError.message || "An unexpected error occurred.");
+               }
+          } finally {
+               setLoading(false);
+          }
+     }, []);
+
+     useEffect(() => {
+          fetchBookings();
+     }, [fetchBookings]);
+
+     return { bookings, loading, error, refetch: fetchBookings };
+};

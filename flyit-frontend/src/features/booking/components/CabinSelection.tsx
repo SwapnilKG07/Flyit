@@ -76,7 +76,7 @@ const CabinSelection: React.FC<CabinSelectionProps> = ({
 
                                    {/* Price */}
                                    <Typography type="h1" className="text-3xl xl:text-4xl font-bold text-primary mb-6">
-                                        ${cabin.price?.toLocaleString()}
+                                        ₹{cabin.price?.toLocaleString('en-IN')}
                                    </Typography>
 
                                    {/* Features List */}

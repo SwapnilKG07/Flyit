@@ -1,16 +1,28 @@
 import React from 'react'
-import type { FlightInstanceResponse } from '../../../types'
-import { Card, Typography } from '@heroui/react'
-import { Plane, PlaneTakeoff } from 'lucide-react'
+import type { FlightInstanceResponse, FlightSeatResponse } from '../../../types'
+import { Button, Card, Typography } from '@heroui/react'
+import { Plane, User, Armchair, CreditCard, CheckCircle2 } from 'lucide-react'
 import { formatDate, formatTime, getDayOffset, getDuration } from '../../../utils'
 
 interface BookingSummarySidebarProps {
      flightInstance?: FlightInstanceResponse | null,
-     passengerCount: string,
-     currentTotal: number
+     currentTotal: number,
+     currentStep: number
+     selectedSeats: FlightSeatResponse[]; // Pass the full array!
+     maxPassengers: number;
+     isCurrentStepCompleted: boolean
+     moveToNextStep: (stepNo: number) => void
+     isSubmitting?: boolean;
 }
 
-const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({ flightInstance, passengerCount, currentTotal }) => {
+const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({ flightInstance, currentTotal, currentStep, selectedSeats: _selectedSeats, maxPassengers: _maxPassengers, isCurrentStepCompleted, moveToNextStep, isSubmitting = false }) => {
+
+     const nextStepButtonText: Record<number, string> = {
+          1: 'Continue to Passenger Details',
+          2: 'Continue to Seat Selection',
+          3: 'Review Your Trip',
+          4: 'Confirm and Pay'
+     }
 
      if (!flightInstance)
           return (
@@ -87,7 +99,51 @@ const BookingSummarySidebar: React.FC<BookingSummarySidebarProps> = ({ flightIns
                          </Typography>
                     </div>
                </Card>
-
+               {/* Steps Progress */}
+               <div className="flex flex-col gap-4 py-6 border-b border-outline-variant/30">
+                    {[
+                         { id: 1, label: 'Flight Details', icon: Plane },
+                         { id: 2, label: 'Passenger Info', icon: User },
+                         { id: 3, label: 'Seat Selection', icon: Armchair },
+                         { id: 4, label: 'Review & Pay', icon: CreditCard },
+                    ].map((step) => {
+                         const Icon = step.icon;
+                         const isCompleted = currentStep > step.id;
+                         const isActive = currentStep === step.id;
+                         const isClickable = isCompleted || isActive; // Allow going back to previous steps!
+                         
+                         return (
+                              <div 
+                                   key={step.id} 
+                                   onClick={() => isClickable && moveToNextStep(step.id)}
+                                   className={`flex items-center justify-between p-3 rounded-lg transition-colors ${isActive ? 'bg-primary/5 border border-primary/20' : ''} ${isClickable ? 'cursor-pointer hover:bg-outline-variant/10' : 'opacity-50 cursor-not-allowed'}`}
+                              >
+                                   <div className={`flex items-center gap-4 ${isActive ? 'text-primary' : 'text-outline-variant'}`}>
+                                        <Icon className="w-5 h-5" />
+                                        <Typography type="body" className={`text-sm font-semibold ${isActive ? 'text-primary' : (isCompleted ? 'text-on-surface' : 'text-outline-variant')}`}>
+                                             {step.label}
+                                        </Typography>
+                                   </div>
+                                   {isCompleted && (
+                                        <CheckCircle2 className="w-4 h-4 text-primary" />
+                                   )}
+                              </div>
+                         );
+                    })}
+               </div>
+               <div className='flex flex-row justify-between items-end my-4'>
+                    <Typography type='body-sm' className='text-tertiary'>Total</Typography>
+                    <Typography type='h2' className='text-primary'>{currentTotal ? `₹ ${currentTotal}` : '-'}</Typography>
+               </div>
+               <Button 
+                    onClick={() => moveToNextStep(currentStep + 1)} 
+                    variant='primary' 
+                    isDisabled={!isCurrentStepCompleted || isSubmitting} 
+                    className='rounded-md bg-primary w-full text-on-primary font-bold' 
+                    size='lg'
+               >
+                    {isSubmitting ? 'Processing Booking...' : nextStepButtonText[currentStep]}
+               </Button>
 
           </div>
      )
