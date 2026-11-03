@@ -19,8 +19,8 @@ const AppNavbar: React.FC = () => {
   const displayName = user?.user?.fullName?.trim() || user?.user?.email?.split('@')[0];
 
   return (
-    <nav className="h-16 w-full sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-outline-variant/30 shadow-xs">
-      <div className="max-w-7xl mx-auto h-full w-full flex items-center justify-between px-4 sm:px-6 lg:px-8">
+    <nav className="h-14 w-full sticky top-0 z-50 bg-background/90 backdrop-blur-md border-b border-outline-variant/30 shadow-xs">
+      <div className="w-full h-full flex items-center justify-between px-4 sm:px-6 lg:px-8">
         {/* Brand Logo - Left Side */}
         <div className="flex items-center cursor-pointer hover:opacity-90 transition-opacity shrink-0" onClick={() => navigate('/')}>
           <FlyitLogo size="md" />

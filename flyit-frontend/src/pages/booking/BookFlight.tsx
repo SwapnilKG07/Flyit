@@ -235,7 +235,7 @@ const BookFlight: React.FC = () => {
      return (
           <div className="min-h-screen bg-background pb-24">
                <AppNavbar />
-               <div className='flex flex-col lg:flex-row gap-6 lg:gap-8 w-full max-w-[1650px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 pt-4 sm:pt-6'>
+               <div className='flex flex-col lg:flex-row gap-6 lg:gap-8 w-full px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4'>
                     {/* two sections on phone screen it should not be stickey innstead should be at last*/}
                     {/* left */}
                     <div className="flex-1 min-w-0">
