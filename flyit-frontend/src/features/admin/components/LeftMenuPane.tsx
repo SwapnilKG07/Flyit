@@ -6,6 +6,7 @@ import { useAuth } from '../../../context/AuthContext';
 import { ROUTES } from '../../../routing/constants';
 import { useTheme } from '../../../hooks/useTheme';
 import { Moon, Sun } from 'lucide-react';
+import FlyitLogo from '../../../components/ui/FlyitLogo';
 
 interface OptionType {
      label: string;
@@ -44,18 +45,9 @@ const LeftMenuPane = () => {
 
      return (
           <div className='flex flex-col p-3 h-full'>
-               <div className="flex items-center cursor-pointer mb-8 w-full" onClick={() => navigate('/')}>
-                    <Avatar className="font-serif text-2xl bg-primary text-on-primary mr-2 rounded-sm">
-                         ✈
-                    </Avatar>
-                    <div>
-                         <span className="font-serif text-xl font-bold text-primary italic">
-                              Flyit
-                         </span>
-                         <Typography type='body-sm' className='text-tertiary'>Management Console</Typography>
-                    </div>
-                    <Button className='rounded-md ml-auto' variant='ghost'><LayoutSideContentLeft className="w-6 h-6 text-tertiary hover:text-primary cursor-pointer" /></Button>
-
+               <div className="flex items-center justify-between cursor-pointer mb-8 w-full" onClick={() => navigate('/')}>
+                    <FlyitLogo size="md" showTagline={true} />
+                    <Button className='rounded-md' variant='ghost'><LayoutSideContentLeft className="w-6 h-6 text-tertiary hover:text-primary cursor-pointer" /></Button>
                </div>
 
                {options.map((item) => {

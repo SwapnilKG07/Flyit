@@ -1,11 +1,12 @@
 import React from 'react';
+import FlyitLogo from '../ui/FlyitLogo';
 
 export const Footer: React.FC = () => {
     return (
         <footer className="w-full bottom-0 bg-surface border-t border-outline-variant mt-auto">
             <div className="flex flex-col md:flex-row justify-between items-center px-4 md:px-margin-desktop py-12 max-w-container-max mx-auto gap-6">
-                <div className="font-serif text-2xl font-bold text-primary italic">
-                    Flyit
+                <div>
+                    <FlyitLogo size="md" showTagline={true} />
                 </div>
                 <div className="flex flex-wrap justify-center gap-6">
                     <a className="text-sm text-on-surface-variant hover:text-primary transition-colors font-medium" href="#">About Us</a>
