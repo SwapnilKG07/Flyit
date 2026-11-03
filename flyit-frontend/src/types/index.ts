@@ -101,10 +101,31 @@ export interface FlightInstanceResponse {
     isActive: boolean;
 }
 
+export type AirlineStatus = 'ACTIVE' | 'INACTIVE' | 'BANNED';
+
+export interface AirlineSupport {
+    email?: string;
+    phone?: string;
+    hours?: string;
+}
+
 export interface AirlineResponse {
-    id: number;
+    Id: number;         // Note: backend uses capital 'Id'
+    id?: number;        // Some responses may use lowercase
     name: string;
     iataCode: string;
+    icaoCode?: string;
+    alias?: string;
+    logoUrl?: string;
+    website?: string;
+    status: AirlineStatus;
+    alliance?: string;
+    headquarterCityId?: number;
+    ownerId?: number;
+    updatedById?: number;
+    support?: AirlineSupport;
+    createdAt?: string;
+    updatedAt?: string;
 }
 
 export interface FlightResponse {

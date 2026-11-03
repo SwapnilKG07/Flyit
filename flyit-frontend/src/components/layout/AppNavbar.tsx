@@ -3,7 +3,7 @@ import { Button } from '@heroui/react'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useTheme } from '../../hooks/useTheme'
-import { Moon, Sun, Ticket, LogOut, LayoutDashboard, Search, User as UserIcon } from 'lucide-react'
+import { Moon, Sun, Ticket, LogOut, LayoutDashboard, Search, User as UserIcon, ShieldCheck } from 'lucide-react'
 import FlyitLogo from '../ui/FlyitLogo'
 
 const AppNavbar: React.FC = () => {
@@ -66,6 +66,16 @@ const AppNavbar: React.FC = () => {
               >
                 <LayoutDashboard className="w-4 h-4 text-primary shrink-0 sm:hidden" />
                 <span className="hidden sm:inline">Dashboard</span>
+              </Button>
+            )}
+            {user?.user?.role === 'ROLE_SYSTEM_ADMIN' && (
+              <Button
+                variant="secondary"
+                className="font-bold rounded-md bg-primary/10 text-primary hover:bg-primary/20 h-8 sm:h-9 px-2.5 sm:px-3 text-xs sm:text-sm cursor-pointer flex items-center gap-1.5"
+                onPress={() => navigate('/system/airlines')}
+              >
+                <ShieldCheck className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">System Admin</span>
               </Button>
             )}
             <Button
