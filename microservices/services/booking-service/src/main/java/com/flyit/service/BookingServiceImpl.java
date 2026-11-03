@@ -332,4 +332,7 @@ public class BookingServiceImpl {
         stats.put("totalBookings", totalBookings);
         return stats;
     }
+    public java.util.Set<Long> getHeldSeats(Long flightInstanceId) {
+        return redisLockService.getHeldSeatIdsForFlight(flightInstanceId);
+    }
 }

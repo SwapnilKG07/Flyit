@@ -17,6 +17,7 @@ public class RouteValidator {
             "/api/flight-instance/search",
             "/api/seats/flight/",
             "/api/bookings/reference",
+            "/api/bookings/holds",
             "/api/pricing"
     );
 

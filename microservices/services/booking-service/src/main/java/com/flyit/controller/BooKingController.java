@@ -98,4 +98,9 @@ public class BookingController {
         }
         return ResponseEntity.ok(bookingService.getBookingStats());
     }
+    @GetMapping("/holds/{flightInstanceId}")
+    public ResponseEntity<java.util.Set<Long>> getHeldSeats(
+            @PathVariable("flightInstanceId") Long flightInstanceId) {
+        return ResponseEntity.ok(bookingService.getHeldSeats(flightInstanceId));
+    }
 }

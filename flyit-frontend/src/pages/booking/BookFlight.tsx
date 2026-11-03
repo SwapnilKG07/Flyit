@@ -308,6 +308,7 @@ const BookFlight: React.FC = () => {
                          {
                               currentStep === 3 && (
                                    <SeatSelection 
+                                        flightInstanceId={numberedFlightInstanceId}
                                         isLoading={loadingSeats} 
                                         seats={seatMap ?? []} 
                                         selectedCabin={selectedCabin} 

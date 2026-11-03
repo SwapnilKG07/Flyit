@@ -1,8 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import type { FlightSeatResponse, PassengerRequest } from '../../../types';
-import { Check, ShieldAlert, Sparkles, Armchair, User, X } from 'lucide-react';
+import { Check, ShieldAlert, Sparkles, Armchair, User, X, Lock } from 'lucide-react';
+import { bookingApi } from '../../../api/bookingApi';
 
 interface SeatSelectionProps {
+     flightInstanceId?: number;
      isLoading: boolean;
      seats: FlightSeatResponse[];
      selectedCabin: "ECONOMY" | "BUSINESS" | "FIRST" | null;
@@ -14,6 +16,7 @@ interface SeatSelectionProps {
 }
 
 const SeatSelection: React.FC<SeatSelectionProps> = ({
+     flightInstanceId,
      isLoading,
      seats,
      selectedCabin,
@@ -24,6 +27,22 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
      onRemoveSeatFromPassenger,
 }) => {
      const [hoveredSeat, setHoveredSeat] = useState<FlightSeatResponse | null>(null);
+     const [heldSeatIds, setHeldSeatIds] = useState<Set<number>>(new Set());
+
+     React.useEffect(() => {
+          if (!flightInstanceId) return;
+          const fetchHeld = async () => {
+               try {
+                    const held = await bookingApi.getHeldSeats(flightInstanceId);
+                    setHeldSeatIds(new Set(held));
+               } catch {
+                    // Ignore
+               }
+          };
+          fetchHeld();
+          const interval = setInterval(fetchHeld, 10000);
+          return () => clearInterval(interval);
+     }, [flightInstanceId]);
 
      // 1. Group seats by Row Number
      const rows = useMemo(() => {
@@ -307,7 +326,8 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                                                   const assignedPassengerIdx = passengers.findIndex(p => p.seatId === seat.id);
                                                   const isAssigned = assignedPassengerIdx !== -1;
                                                   const isAssignedToActive = assignedPassengerIdx === activePassengerIndex;
-                                                  const isAvailable = (seat.isAvailable && matchesCabin) || isAssigned;
+                                                  const isTemporarilyHeld = heldSeatIds.has(seat.id) && !isAssigned;
+                                                  const isAvailable = (seat.isAvailable && matchesCabin && !isTemporarilyHeld) || isAssigned;
                                                   const position = getSeatPosition(seat.seatCode, row.seats.length);
 
                                                   const handleSeatClick = () => {
@@ -339,20 +359,24 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                                                                  title={`${seat.seatCode} • ${position} • ${seat.cabinClass} ${
                                                                       isAssigned
                                                                            ? `(Assigned to P${assignedPassengerIdx + 1})`
-                                                                           : !matchesCabin
-                                                                                ? '(Different Class)'
-                                                                                : ''
+                                                                           : isTemporarilyHeld
+                                                                                ? '(Held in another checkout)'
+                                                                                : !matchesCabin
+                                                                                     ? '(Different Class)'
+                                                                                     : ''
                                                                  }`}
                                                                  className={`relative w-8 h-9.5 xs:w-9 xs:h-10 sm:w-10 sm:h-11 rounded-t-xl rounded-b-sm border-2 font-bold text-xs flex flex-col items-center justify-center transition-all ${
                                                                       isAssignedToActive
                                                                            ? 'bg-primary border-primary text-on-primary shadow-md scale-105 z-10 ring-2 ring-primary ring-offset-2'
                                                                            : isAssigned
                                                                                 ? 'bg-primary/90 border-primary text-on-primary shadow-sm scale-100 z-10'
-                                                                                : isAvailable
-                                                                                     ? 'bg-surface border-outline-variant hover:border-primary hover:bg-primary/5 text-foreground cursor-pointer hover:scale-105'
-                                                                                     : matchesCabin
-                                                                                          ? 'bg-surface-variant/80 border-outline-variant/30 text-outline/30 cursor-not-allowed opacity-50'
-                                                                                          : 'bg-surface-variant/30 border-dashed border-outline-variant/40 text-outline/25 cursor-not-allowed opacity-35'
+                                                                                : isTemporarilyHeld
+                                                                                     ? 'bg-amber-500/15 border-amber-500/50 text-amber-700 dark:text-amber-300 cursor-not-allowed opacity-90'
+                                                                                     : isAvailable
+                                                                                          ? 'bg-surface border-outline-variant hover:border-primary hover:bg-primary/5 text-foreground cursor-pointer hover:scale-105'
+                                                                                          : matchesCabin
+                                                                                               ? 'bg-surface-variant/80 border-outline-variant/30 text-outline/30 cursor-not-allowed opacity-50'
+                                                                                               : 'bg-surface-variant/30 border-dashed border-outline-variant/40 text-outline/25 cursor-not-allowed opacity-35'
                                                                  }`}
                                                             >
                                                                  {/* Headrest Accent Strip */}
@@ -360,9 +384,13 @@ const SeatSelection: React.FC<SeatSelectionProps> = ({
                                                                       isAssigned ? 'bg-on-primary/40' : 'bg-outline-variant/40'
                                                                  }`} />
 
-                                                                 <span className="font-mono text-[11px] leading-none">
-                                                                      {seat.seatCode.replace(/[0-9]/g, '')}
-                                                                 </span>
+                                                                 {isTemporarilyHeld ? (
+                                                                      <Lock className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                                                                 ) : (
+                                                                      <span className="font-mono text-[11px] leading-none">
+                                                                           {seat.seatCode.replace(/[0-9]/g, '')}
+                                                                      </span>
+                                                                 )}
 
                                                                  {/* Passenger Badge for Assigned Seats */}
                                                                  {isAssigned && (

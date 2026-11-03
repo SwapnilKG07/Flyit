@@ -59,4 +59,26 @@ public class RedisLockService {
         String key = "seat_lock:" + flightInstanceId + ":" + seatId;
         redisTemplate.delete(key);
     }
+    /**
+     * Retrieves all active seat IDs currently held for a flight instance.
+     */
+    public java.util.Set<Long> getHeldSeatIdsForFlight(Long flightInstanceId) {
+        String pattern = "seat_lock:" + flightInstanceId + ":*";
+        java.util.Set<String> keys = redisTemplate.keys(pattern);
+        if (keys == null || keys.isEmpty()) {
+            return java.util.Collections.emptySet();
+        }
+        java.util.Set<Long> heldSeats = new java.util.HashSet<>();
+        for (String k : keys) {
+            try {
+                String[] parts = k.split(":");
+                if (parts.length >= 3) {
+                    heldSeats.add(Long.parseLong(parts[2]));
+                }
+            } catch (Exception e) {
+                // Ignore
+            }
+        }
+        return heldSeats;
+    }
 }
