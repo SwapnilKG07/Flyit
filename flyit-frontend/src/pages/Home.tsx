@@ -12,6 +12,7 @@ import { SearchableAirportDropdown } from '../components/ui/SearchableAirportDro
 import { DestinationsSection } from '../components/home/DestinationsSection';
 import { AdvantageSection } from '../components/home/AdvantageSection';
 import { Footer } from '../components/layout/Footer';
+import { ArrowRightLeft, Zap } from 'lucide-react';
 
 const Home: React.FC = () => {
   const [value, setValue] = useState<DateValue | null>(null);
@@ -27,6 +28,11 @@ const Home: React.FC = () => {
   const onSearch = async () => {
     if (!searchFields.departureAirportId || !searchFields.arrivalAirportId || !searchFields.date) {
       toast.error('Please select an origin, destination, and date to search flights.');
+      return;
+    }
+
+    if (searchFields.departureAirportId === searchFields.arrivalAirportId) {
+      toast.error('Origin and destination cannot be the same airport.');
       return;
     }
 
@@ -60,6 +66,44 @@ const Home: React.FC = () => {
 
   const { airports } = useListAirports();
 
+  const handleSwapAirports = () => {
+    if (!searchFields.departureAirportId && !searchFields.arrivalAirportId) return;
+    setSearchFields({
+      ...searchFields,
+      departureAirportId: searchFields.arrivalAirportId,
+      arrivalAirportId: searchFields.departureAirportId
+    });
+    toast.success('Origin and destination swapped');
+  };
+
+  const popularRoutes = [
+    { label: 'DEL ⇄ BOM', originCode: 'DEL', destCode: 'BOM', originName: 'Delhi', destName: 'Mumbai' },
+    { label: 'BLR ⇄ BOM', originCode: 'BLR', destCode: 'BOM', originName: 'Bengaluru', destName: 'Mumbai' },
+    { label: 'DEL ⇄ BLR', originCode: 'DEL', destCode: 'BLR', originName: 'Delhi', destName: 'Bengaluru' },
+    { label: 'BOM ⇄ GOI', originCode: 'BOM', destCode: 'GOI', originName: 'Mumbai', destName: 'Goa' },
+    { label: 'PNQ ⇄ BLR', originCode: 'PNQ', destCode: 'BLR', originName: 'Pune', destName: 'Bengaluru' },
+  ];
+
+  const handleSelectPopularRoute = (originCode: string, destCode: string) => {
+    const origin = airports.find((a: any) => a.iataCode === originCode);
+    const dest = airports.find((a: any) => a.iataCode === destCode);
+
+    if (origin && dest) {
+      const tomorrow = new Date();
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowStr = tomorrow.toISOString().split('T')[0];
+
+      setSearchFields({
+        departureAirportId: origin.id,
+        arrivalAirportId: dest.id,
+        date: tomorrowStr
+      });
+      toast.success(`Selected ${origin.city?.name || origin.name} to ${dest.city?.name || dest.name}`);
+    } else {
+      toast.error('Airport not found in route registry');
+    }
+  };
+
   // Filter out the selected origin from the destination list and vice versa
   const availableOriginAirports = airports.filter((a: any) => a.id !== searchFields.arrivalAirportId);
   const availableDestinationAirports = airports.filter((a: any) => a.id !== searchFields.departureAirportId);
@@ -88,6 +132,17 @@ const Home: React.FC = () => {
                 selectedId={searchFields.departureAirportId}
                 onSelect={(id) => handleOnChange(id?.toString() ?? '', 'departureAirportId')}
               />
+
+              <div className="flex items-center justify-center -my-2 md:my-0 md:-mx-2 mb-2 md:mb-1 z-10 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleSwapAirports}
+                  title="Swap origin and destination"
+                  className="w-10 h-10 rounded-full bg-surface border border-outline-variant/60 shadow-md hover:border-primary hover:text-primary text-outline flex items-center justify-center transition-all duration-300 hover:rotate-180 cursor-pointer group"
+                >
+                  <ArrowRightLeft className="w-4 h-4 group-hover:scale-110 transition-transform" />
+                </button>
+              </div>
 
               <SearchableAirportDropdown
                 label="DESTINATION"
@@ -130,6 +185,26 @@ const Home: React.FC = () => {
 
             </div>
           </Card>
+
+          {/* Quick Route Fast-Pills */}
+          <div className="flex flex-wrap items-center justify-center gap-2 mt-6">
+            <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider flex items-center gap-1.5 mr-1">
+              <Zap className="w-3.5 h-3.5 text-primary" /> Popular Routes:
+            </span>
+            {popularRoutes.map((route) => (
+              <button
+                key={route.label}
+                type="button"
+                onClick={() => handleSelectPopularRoute(route.originCode, route.destCode)}
+                className="px-3.5 py-1.5 rounded-full text-xs font-bold bg-surface/90 hover:bg-surface border border-outline-variant/40 hover:border-primary/50 text-foreground transition-all cursor-pointer shadow-xs hover:scale-105 flex items-center gap-1.5"
+              >
+                <span>{route.originCode}</span>
+                <span className="text-primary font-mono font-bold">⇄</span>
+                <span>{route.destCode}</span>
+                <span className="text-[10px] text-outline font-normal">({route.originName} - {route.destName})</span>
+              </button>
+            ))}
+          </div>
         </div>
       </section>
 
