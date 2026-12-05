@@ -4,10 +4,15 @@ server:
 spring:
   application:
     name: flight-ops-service
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+      - optional:file:../../../.env[.properties]
   datasource:
-    url: jdbc:mysql://localhost:3306/flyit_airline_flight_db
-    username: root
-    password: CHANGE_ME_DB_PASSWORD
+    url: ${FLIGHT_OPS_DB_URL:jdbc:mysql://localhost:3306/flyit_airline_flight_db}
+    username: ${DB_USERNAME:root}
+    password: ${DB_PASSWORD:}
 
   jpa:
     hibernate:

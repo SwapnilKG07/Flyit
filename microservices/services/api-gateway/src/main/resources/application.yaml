@@ -12,6 +12,11 @@ eureka:
 spring:
   application:
     name: api-gateway
+  config:
+    import:
+      - optional:file:.env[.properties]
+      - optional:file:../.env[.properties]
+      - optional:file:../../../.env[.properties]
   cloud:
     gateway:
       globalcors:
@@ -72,3 +77,6 @@ management:
   zipkin:
     tracing:
       endpoint: http://localhost:9411/api/v2/spans
+
+jwt:
+  secret: ${JWT_SECRET:}
