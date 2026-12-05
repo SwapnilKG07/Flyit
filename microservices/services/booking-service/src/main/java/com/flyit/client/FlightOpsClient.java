@@ -10,7 +10,7 @@ public interface FlightOpsClient {
     @GetMapping("/api/flight-instance/{id}")
     FlightInstanceResponse getFlightInstanceById(
             @PathVariable("id") Long id,
-            @RequestHeader("X-User-Id") Long userId
+            @RequestHeader(name = "X-User-Id", required = false) Long userId
     );
 
     @PutMapping("/api/flight-instance/{id}/deduct-seats")

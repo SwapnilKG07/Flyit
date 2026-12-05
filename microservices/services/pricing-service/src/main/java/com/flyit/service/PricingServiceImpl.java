@@ -18,7 +18,7 @@ public class PricingServiceImpl {
 
     public PricingQuote getQuote(Long flightInstanceId, String seatClass) throws Exception {
         // Step A: Fetch Flight Data via Feign
-        FlightInstanceResponse flight = flightOpsClient.getFlightInstanceById(flightInstanceId, 1L);
+        FlightInstanceResponse flight = flightOpsClient.getFlightInstanceById(flightInstanceId, null);
 
         if (flight == null) {
             throw new Exception("Flight Instance not found");
