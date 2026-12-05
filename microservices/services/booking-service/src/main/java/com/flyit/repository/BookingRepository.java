@@ -26,4 +26,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Query("SELECT COALESCE(SUM(b.totalPrice), 0.0) FROM Booking b WHERE b.status = 'CONFIRMED' AND b.airlineId = :airlineId")
     Double sumConfirmedRevenueByAirline(@Param("airlineId") Long airlineId);
+
+    boolean existsByPaymentTransactionId(String paymentTransactionId);
 }

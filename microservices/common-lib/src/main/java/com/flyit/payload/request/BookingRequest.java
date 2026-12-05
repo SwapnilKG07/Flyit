@@ -27,4 +27,9 @@ public class BookingRequest {
 
     private String paymentMethod; // e.g. "SANDBOX", "CARD", "UPI", "STRIPE"
     private String paymentTransactionId; // Reference or transaction ID
+
+    // Razorpay verification fields (sent when paymentMethod = RAZORPAY)
+    private String razorpayOrderId;
+    private String razorpayPaymentId;
+    private String razorpaySignature;
 }

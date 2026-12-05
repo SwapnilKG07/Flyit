@@ -2,7 +2,9 @@ package com.flyit.controller;
 
 import com.flyit.payload.request.BookingRequest;
 import com.flyit.payload.request.HoldRequest;
+import com.flyit.payload.request.PaymentOrderRequest;
 import com.flyit.payload.response.BookingResponse;
+import com.flyit.payload.response.PaymentOrderResponse;
 import com.flyit.service.BookingServiceImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +35,13 @@ public class BookingController {
             @RequestParam("seatId") Long seatId) throws Exception {
         bookingService.releaseSeatHold(flightInstanceId, seatId, String.valueOf(userId));
         return ResponseEntity.ok("Seat hold released successfully.");
+    }
+
+    @PostMapping("/payment/create-order")
+    public ResponseEntity<PaymentOrderResponse> createPaymentOrder(
+            @RequestHeader("X-User-Id") Long userId,
+            @Valid @RequestBody PaymentOrderRequest request) throws Exception {
+        return ResponseEntity.ok(bookingService.createPaymentOrder(userId, request));
     }
 
     @PostMapping("/confirm")

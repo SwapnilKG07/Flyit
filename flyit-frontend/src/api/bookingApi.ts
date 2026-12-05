@@ -1,8 +1,13 @@
 import apiClient from './apiClient';
 import { publicClient } from './publicClient';
-import type { BookingRequest, BookingResponse } from '../types';
+import type { BookingRequest, BookingResponse, PaymentOrderRequest, PaymentOrderResponse } from '../types';
 
 export const bookingApi = {
+    createPaymentOrder: async (request: PaymentOrderRequest): Promise<PaymentOrderResponse> => {
+        const response = await apiClient.post<PaymentOrderResponse>('/bookings/payment/create-order', request);
+        return response.data;
+    },
+
     confirmBooking: async (request: BookingRequest): Promise<BookingResponse> => {
         const response = await apiClient.post<BookingResponse>('/bookings/confirm', request);
         return response.data;

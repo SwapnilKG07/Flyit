@@ -21,6 +21,7 @@ public class BookingResponse {
     private String status;
     private String paymentMethod;
     private String paymentTransactionId;
+    private String paymentOrderId; // e.g., "order_..."
     private String paymentStatus;
     private List<Passenger> passengers;
     private FlightInstanceResponse flightInstance;

@@ -23,6 +23,8 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import com.flyit.payload.request.PaymentOrderRequest;
+import com.flyit.payload.response.PaymentOrderResponse;
 
 @Service
 @RequiredArgsConstructor
@@ -33,11 +35,13 @@ public class BookingServiceImpl {
     private final PricingDelegate pricingDelegate;
     private final RedisLockService redisLockService;
 
+    private final RazorpayService razorpayService;
+
     private final OutboxEventRepository outboxEventRepository;
     private final ObjectMapper objectMapper; // Used to convert Java objects to JSON strings
 
     public void holdSeat(Long flightInstanceId, Long seatId, String userId) throws Exception {
-        FlightInstanceResponse flightInstanceResponse = flightOpsClient.getFlightInstanceById(flightInstanceId, 1L);
+        FlightInstanceResponse flightInstanceResponse = flightOpsClient.getFlightInstanceById(flightInstanceId, null);
         if (flightInstanceResponse != null && flightInstanceResponse.getDepartureDateTime() != null && flightInstanceResponse.getDepartureDateTime().isBefore(LocalDateTime.now())) {
             throw new Exception("Cannot hold seat because this flight has already departed.");
         }
@@ -55,12 +59,43 @@ public class BookingServiceImpl {
         }
     }
 
+    public PaymentOrderResponse createPaymentOrder(Long userId, PaymentOrderRequest request) throws Exception {
+        FlightInstanceResponse flightInstanceResponse = flightOpsClient.getFlightInstanceById(request.getFlightInstanceId(), null);
+        if (flightInstanceResponse == null) {
+            throw new Exception("Flight instance not found.");
+        }
+        if (flightInstanceResponse.getDepartureDateTime() != null
+                && flightInstanceResponse.getDepartureDateTime().isBefore(LocalDateTime.now())) {
+            throw new Exception("Cannot create payment order because this flight has already departed.");
+        }
+
+        PricingQuote quote = pricingDelegate.fetchPrice(request.getFlightInstanceId(), request.getSeatClass(), flightInstanceResponse);
+        double ancillaryTotal = (request.getAncillaryPrice() != null && request.getAncillaryPrice() > 0)
+                ? request.getAncillaryPrice()
+                : 0.0;
+        double totalPrice = (quote.getFinalPrice() * request.getPassengerCount()) + ancillaryTotal;
+        if (totalPrice <= 0) {
+            throw new Exception("Invalid fare total for payment order.");
+        }
+
+        // Razorpay limits receipt length to 40 chars
+        String receipt = "rcpt_" + userId + "_" + (System.currentTimeMillis() % 1_000_000_000L);
+        String orderId = razorpayService.createOrder(totalPrice, receipt);
+
+        return PaymentOrderResponse.builder()
+                .orderId(orderId)
+                .amountInPaise(Math.round(totalPrice * 100))
+                .currency(razorpayService.getCurrency())
+                .keyId(razorpayService.getKeyId())
+                .build();
+    }
+
     @Transactional(rollbackOn = Exception.class)
     public BookingResponse confirmBooking(Long userId, BookingRequest request) throws Exception {
         int passengerCount = request.getPassengers().size();
         
         // 1. Validate Seats Available overall (sanity check)
-        FlightInstanceResponse flightInstanceResponse = flightOpsClient.getFlightInstanceById(request.getFlightInstanceId(), 1L);
+        FlightInstanceResponse flightInstanceResponse = flightOpsClient.getFlightInstanceById(request.getFlightInstanceId(), null);
         if (flightInstanceResponse != null && flightInstanceResponse.getDepartureDateTime() != null && flightInstanceResponse.getDepartureDateTime().isBefore(LocalDateTime.now())) {
             throw new Exception("Cannot book this flight because it has already departed.");
         }
@@ -76,22 +111,45 @@ public class BookingServiceImpl {
                 ? request.getPaymentMethod().toUpperCase()
                 : "SANDBOX";
 
-        if (!List.of("SANDBOX", "CARD", "UPI", "STRIPE").contains(paymentMethod)) {
-            throw new Exception("Unsupported payment method: " + paymentMethod + ". Allowed methods: SANDBOX, CARD, UPI, STRIPE.");
+        if (!List.of("RAZORPAY", "SANDBOX", "CARD", "UPI", "STRIPE").contains(paymentMethod)) {
+            throw new Exception("Unsupported payment method: " + paymentMethod);
         }
-
-        String transactionId = (request.getPaymentTransactionId() != null && !request.getPaymentTransactionId().isBlank())
-                ? request.getPaymentTransactionId()
-                : "TXN-" + paymentMethod + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
-
         if (totalPrice <= 0) {
             throw new Exception("Payment rejected: Invalid total fare amount (" + totalPrice + ").");
         }
+        boolean isRazorpay = "RAZORPAY".equals(paymentMethod);
+        String orderId = null;
+        String transactionId;
+        if (isRazorpay) {
+            if (request.getRazorpayOrderId() == null || request.getRazorpayOrderId().isBlank()
+                    || request.getRazorpayPaymentId() == null || request.getRazorpayPaymentId().isBlank()
+                    || request.getRazorpaySignature() == null || request.getRazorpaySignature().isBlank()) {
+                throw new Exception("Missing Razorpay payment verification details.");
+            }
+            if (bookingRepository.existsByPaymentTransactionId(request.getRazorpayPaymentId())) {
+                throw new Exception("This payment has already been processed.");
+            }
+            boolean valid = razorpayService.verifySignature(
+                    request.getRazorpayOrderId(),
+                    request.getRazorpayPaymentId(),
+                    request.getRazorpaySignature()
+            );
+            if (!valid) {
+                throw new Exception("Payment signature verification failed. Booking rejected.");
+            }
+            orderId = request.getRazorpayOrderId();
+            transactionId = request.getRazorpayPaymentId();
+        } else {
+            transactionId = (request.getPaymentTransactionId() != null && !request.getPaymentTransactionId().isBlank())
+                    ? request.getPaymentTransactionId()
+                    : "TXN-" + paymentMethod + "-" + UUID.randomUUID().toString().replace("-", "").substring(0, 10).toUpperCase();
+        }
+
 
         log.info("Payment verified successfully for user {} via {} [Transaction ID: {}, Amount: ₹{}]",
                 userId, paymentMethod, transactionId, totalPrice);
 
-        // 4. SAGA STEP 1: Hard Lock the Seats in MySQL with Compensating Rollback
+        // 4. SAGA STEP 1: Hard Lock the Seats in MySQL with Compensating Rollback (+ Razorpay Refund if needed)
         List<Long> lockedSeatIds = new ArrayList<>();
         try {
             for (var p : request.getPassengers()) {
@@ -107,6 +165,9 @@ public class BookingServiceImpl {
                     log.error("Saga Compensation failed to release seatId {}: {}", seatId, releaseEx.getMessage());
                 }
             }
+            if (isRazorpay) {
+                razorpayService.refundPayment(transactionId, totalPrice);
+            }
             throw new RuntimeException("Failed to lock seat: " + e.getMessage(), e);
         }
 
@@ -121,6 +182,7 @@ public class BookingServiceImpl {
                     .totalPrice(totalPrice)
                     .status("CONFIRMED")
                     .paymentMethod(paymentMethod)
+                    .paymentOrderId(orderId)
                     .paymentTransactionId(transactionId)
                     .paymentStatus("SUCCESS")
                     .bookingReference(UUID.randomUUID().toString().substring(0, 6).toUpperCase())
@@ -180,6 +242,9 @@ public class BookingServiceImpl {
                     log.error("Saga Compensation failed to release seatId {}: {}", seatId, releaseEx.getMessage());
                 }
             }
+            if (isRazorpay) {
+                razorpayService.refundPayment(transactionId, totalPrice);
+            }
             throw e;
         }
 
@@ -233,7 +298,7 @@ public class BookingServiceImpl {
         // Validate flight has not already departed
         FlightInstanceResponse flightInstanceResponse = null;
         try {
-            flightInstanceResponse = flightOpsClient.getFlightInstanceById(booking.getFlightInstanceId(), 1L);
+            flightInstanceResponse = flightOpsClient.getFlightInstanceById(booking.getFlightInstanceId(), null);
         } catch (Exception e) {
             log.warn("Could not fetch flight instance {} for booking {}", booking.getFlightInstanceId(), booking.getId(), e);
         }
@@ -242,6 +307,15 @@ public class BookingServiceImpl {
             if (flightInstanceResponse.getDepartureDateTime().isBefore(LocalDateTime.now())) {
                 throw new Exception("Cannot cancel booking because the flight has already departed.");
             }
+        }
+
+        // Issue Razorpay refund only after validating booking state & departure time
+        if ("RAZORPAY".equalsIgnoreCase(booking.getPaymentMethod()) && booking.getPaymentTransactionId() != null) {
+            String refundId = razorpayService.refundPayment(booking.getPaymentTransactionId(), booking.getTotalPrice());
+            if (refundId == null) {
+                throw new Exception("Failed to initiate Razorpay refund. Please try again.");
+            }
+            log.info("Razorpay refund {} issued for cancelled booking {}", refundId, booking.getBookingReference());
         }
 
         // Release seats in flight-ops-service
@@ -291,7 +365,7 @@ public class BookingServiceImpl {
     private BookingResponse mapToBookingResponse(Booking booking) {
         FlightInstanceResponse flightInstance = null;
         try {
-            flightInstance = flightOpsClient.getFlightInstanceById(booking.getFlightInstanceId(), 1L);
+            flightInstance = flightOpsClient.getFlightInstanceById(booking.getFlightInstanceId(), null);
         } catch (Exception e) {
             // Flight ops service might be unreachable or instance might not exist
         }
@@ -313,6 +387,7 @@ public class BookingServiceImpl {
                 .paymentStatus(booking.getPaymentStatus())
                 .passengers(booking.getPassengers())
                 .flightInstance(flightInstance)
+                .paymentOrderId(booking.getPaymentOrderId())
                 .build();
     }
 

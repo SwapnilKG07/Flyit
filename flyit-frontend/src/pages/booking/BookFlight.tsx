@@ -25,7 +25,7 @@ const BookFlight: React.FC = () => {
      const { flightInstanceId } = useParams();
      const [searchParams] = useSearchParams();
      const navigate = useNavigate();
-     const { isAuthenticated } = useAuth();
+     const { isAuthenticated, user } = useAuth();
      const passengers = Math.max(1, parseInt(searchParams.get('passengers') || '1') || 1);
      const numberedFlightInstanceId = Number.parseInt(flightInstanceId ?? '');
 
@@ -118,12 +118,7 @@ const BookFlight: React.FC = () => {
      };
      
      const [bookingResult, setBookingResult] = useState<any>(null);
-     const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('SANDBOX');
-     const [cardNumber, setCardNumber] = useState('4242 •••• •••• 4242');
-     const [cardHolder, setCardHolder] = useState('PASSENGER');
-     const [expiry, setExpiry] = useState('12/28');
-     const [cvv, setCvv] = useState('888');
-     const [upiId, setUpiId] = useState('passenger@okaxis');
+     const [paymentMethod, setPaymentMethod] = useState<PaymentMethodType>('RAZORPAY');
      const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
      const [isHolding, setIsHolding] = useState<boolean>(false);
      const [holdExpiresAt, setHoldExpiresAt] = useState<number | null>(null);
@@ -212,27 +207,102 @@ const BookFlight: React.FC = () => {
                     return;
                }
 
+               const basePayload = {
+                    flightInstanceId: numberedFlightInstanceId,
+                    seatClass: selectedCabin!,
+                    ancillaryPrice: ancillaryTotal,
+                    passengers: passengersData.map((p) => ({
+                         firstName: p.firstName.trim(),
+                         lastName: p.lastName.trim(),
+                         gender: p.gender,
+                         age: Number(p.age),
+                         documentNumber: p.documentNumber ? p.documentNumber.trim() : undefined,
+                         seatId: p.seatId!,
+                         seatCode: p.seatCode
+                    }))
+               };
+
                setIsSubmitting(true);
-               // Final Submit with verified payment transaction details
+
+               if (paymentMethod === 'RAZORPAY') {
+                    try {
+                         if (!(window as any).Razorpay) {
+                              toast.error("Razorpay SDK failed to load. Check your connection or use Sandbox mode.");
+                              setIsSubmitting(false);
+                              return;
+                         }
+
+                         const order = await bookingApi.createPaymentOrder({
+                              flightInstanceId: numberedFlightInstanceId,
+                              seatClass: selectedCabin!,
+                              passengerCount: passengers,
+                              ancillaryPrice: ancillaryTotal,
+                         });
+
+                         const rzp = new (window as any).Razorpay({
+                              key: order.keyId,
+                              amount: order.amountInPaise,
+                              currency: order.currency,
+                              name: 'Flyit Airlines',
+                              description: `${instance?.flightNumber || 'Flight'} • ${selectedCabin}`,
+                              order_id: order.orderId,
+                              prefill: {
+                                   name: user?.user?.fullName || `${passengersData[0]?.firstName || ''} ${passengersData[0]?.lastName || ''}`.trim(),
+                                   email: user?.user?.email || '',
+                              },
+                              handler: async (response: {
+                                   razorpay_order_id: string;
+                                   razorpay_payment_id: string;
+                                   razorpay_signature: string;
+                              }) => {
+                                   try {
+                                        const res = await bookingApi.confirmBooking({
+                                             ...basePayload,
+                                             paymentMethod: 'RAZORPAY',
+                                             razorpayOrderId: response.razorpay_order_id,
+                                             razorpayPaymentId: response.razorpay_payment_id,
+                                             razorpaySignature: response.razorpay_signature,
+                                        });
+                                        setBookingResult(res);
+                                        setHoldExpiresAt(null);
+                                        toast.success("Payment Verified & Booking Confirmed!");
+                                        setCurrentStep(6);
+                                   } catch (e: any) {
+                                        toast.error(e?.response?.data?.message || "Payment verification or seat lock failed.");
+                                   } finally {
+                                        setIsSubmitting(false);
+                                   }
+                              },
+                              modal: {
+                                   ondismiss: () => {
+                                        setIsSubmitting(false);
+                                        toast.error("Payment cancelled");
+                                   },
+                              },
+                              theme: { color: '#0b66fe' },
+                         });
+
+                         rzp.on('payment.failed', (resp: any) => {
+                              setIsSubmitting(false);
+                              toast.error(resp?.error?.description || "Payment failed in Razorpay.");
+                         });
+
+                         rzp.open();
+                    } catch (e: any) {
+                         toast.error(e?.response?.data?.message || "Failed to initiate Razorpay checkout.");
+                         setIsSubmitting(false);
+                    }
+                    return;
+               }
+
+               // Sandbox / fallback submit
                try {
                     const clientTxnId = `TXN-${paymentMethod}-${Date.now().toString(36).toUpperCase()}-${Math.random().toString(36).substring(2, 6).toUpperCase()}`;
-                    const request = {
-                         flightInstanceId: numberedFlightInstanceId,
-                         seatClass: selectedCabin!,
-                         ancillaryPrice: ancillaryTotal,
-                         paymentMethod: paymentMethod,
+                    const res = await bookingApi.confirmBooking({
+                         ...basePayload,
+                         paymentMethod,
                          paymentTransactionId: clientTxnId,
-                         passengers: passengersData.map((p) => ({
-                              firstName: p.firstName.trim(),
-                              lastName: p.lastName.trim(),
-                              gender: p.gender,
-                              age: Number(p.age),
-                              documentNumber: p.documentNumber ? p.documentNumber.trim() : undefined,
-                              seatId: p.seatId!,
-                              seatCode: p.seatCode
-                         }))
-                    };
-                    const res = await bookingApi.confirmBooking(request);
+                    });
                     setBookingResult(res);
                     setHoldExpiresAt(null);
                     toast.success("Booking Confirmed Successfully!");
@@ -302,7 +372,7 @@ const BookFlight: React.FC = () => {
      }
 
      return (
-          <div className="min-h-screen bg-background pb-24">
+          <div className="min-h-screen bg-background pb-24 print:pb-0 print:bg-white">
                <AppNavbar />
                <div className='flex flex-col lg:flex-row gap-6 lg:gap-8 w-full px-4 sm:px-6 lg:px-8 pt-3 sm:pt-4'>
                     {/* Left content area */}
@@ -487,16 +557,6 @@ const BookFlight: React.FC = () => {
                                              totalAmount={currentTotal}
                                              selectedMethod={paymentMethod}
                                              onSelectMethod={setPaymentMethod}
-                                             cardNumber={cardNumber}
-                                             onCardNumberChange={setCardNumber}
-                                             cardHolder={cardHolder}
-                                             onCardHolderChange={setCardHolder}
-                                             expiry={expiry}
-                                             onExpiryChange={setExpiry}
-                                             cvv={cvv}
-                                             onCvvChange={setCvv}
-                                             upiId={upiId}
-                                             onUpiIdChange={setUpiId}
                                         />
                                    </div>
                               )
@@ -511,7 +571,7 @@ const BookFlight: React.FC = () => {
                                         <h1 className="text-3xl font-bold mb-2 print:hidden text-foreground">Booking Confirmed!</h1>
                                         <p className="text-outline mb-8 print:hidden">Thank you for flying with Flyit. Your reservation has been booked.</p>
 
-                                        <div className="w-full bg-surface border border-outline-variant/30 rounded-2xl p-6 mb-8 text-left shadow-sm">
+                                        <div className="w-full bg-surface border border-outline-variant/30 rounded-2xl p-6 mb-8 text-left shadow-sm print:shadow-none print:mb-0">
                                              <div className="flex justify-between items-center pb-4 border-b border-outline-variant/30 mb-4">
                                                   <div>
                                                        <p className="text-xs text-outline">Booking Reference (PNR)</p>
@@ -562,8 +622,7 @@ const BookFlight: React.FC = () => {
                                                   <div className="flex justify-between text-xs pt-1">
                                                        <span className="text-outline">Payment Method</span>
                                                        <span className="font-semibold text-foreground">
-                                                            {paymentMethod === 'CARD' ? `Card (••• ${cardNumber.slice(-4)})` :
-                                                             paymentMethod === 'UPI' ? `UPI (${upiId})` : 'Sandbox 1-Click Pay'}
+                                                            {paymentMethod === 'RAZORPAY' ? 'Razorpay (Verified)' : 'Sandbox 1-Click Pay'}
                                                        </span>
                                                   </div>
                                                   <div className="flex justify-between text-xs">

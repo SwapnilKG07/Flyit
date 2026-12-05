@@ -34,6 +34,7 @@ public class Booking {
     private String status; // e.g., "CONFIRMED", "CANCELLED"
 
     private String paymentMethod; // e.g., "SANDBOX", "CARD", "UPI", "STRIPE"
+    private String paymentOrderId; // e.g., "order_..."
     private String paymentTransactionId; // e.g., "TXN_..."
     private String paymentStatus; // e.g., "SUCCESS", "REFUNDED", "FAILED"
 

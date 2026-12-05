@@ -339,6 +339,20 @@ export interface PassengerRequest {
     seatCode?: string;
 }
 
+export interface PaymentOrderRequest {
+    flightInstanceId: number;
+    seatClass: "ECONOMY" | "BUSINESS" | "FIRST";
+    passengerCount: number;
+    ancillaryPrice?: number;
+}
+
+export interface PaymentOrderResponse {
+    orderId: string;
+    amountInPaise: number;
+    currency: string;
+    keyId: string;
+}
+
 export interface BookingRequest {
     flightInstanceId: number;
     seatClass: "ECONOMY" | "BUSINESS" | "FIRST";
@@ -346,6 +360,9 @@ export interface BookingRequest {
     ancillaryPrice?: number;
     paymentMethod?: string;
     paymentTransactionId?: string;
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
+    razorpaySignature?: string;
 }
 
 export interface PassengerResponse {
@@ -369,6 +386,7 @@ export interface BookingResponse {
     totalPrice: number;
     status: string;
     paymentMethod?: string;
+    paymentOrderId?: string;
     paymentTransactionId?: string;
     paymentStatus?: string;
     passengers: PassengerResponse[];
