@@ -78,7 +78,7 @@ const AppNavbar: React.FC = () => {
   const isRoleOwner = user?.user?.role === 'ROLE_AIRLINE_OWNER';
 
   return (
-    <nav className="h-16 w-full sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-outline-variant/30 shadow-xs transition-colors">
+    <nav className="h-16 w-full sticky top-0 z-50 bg-background/95 backdrop-blur-md border-b border-outline-variant/30 shadow-xs transition-colors print:hidden">
       <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 lg:px-8 flex items-center justify-between">
         
         {/* Left Side: Brand Logo */}
