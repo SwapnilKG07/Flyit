@@ -20,6 +20,9 @@ public class EmailNotificationStrategy implements NotificationStrategy {
     @Value("${spring.mail.username:}")
     private String mailUsername;
 
+    @Value("${app.frontend-url:http://localhost:5173}")
+    private String frontendUrl;
+
     @Override
     public void sendNotification(BookingConfirmedEvent event) {
         String pnr = event.getBookingReference();
@@ -57,9 +60,9 @@ public class EmailNotificationStrategy implements NotificationStrategy {
                     "Booking PNR       : {}\n" +
                     "Total Fare Paid   : ₹{}\n" +
                     "Status            : CONFIRMED\n" +
-                    "Digital Receipt   : http://localhost:5173/manage-booking?pnr={}\n" +
+                    "Digital Receipt   : {}/manage-booking?pnr={}\n" +
                     "================================================================================",
-                    event.getUserId(), pnr, String.format("%.2f", amount), pnr);
+                    event.getUserId(), pnr, String.format("%.2f", amount), frontendUrl, pnr);
         }
     }
 
@@ -89,7 +92,7 @@ public class EmailNotificationStrategy implements NotificationStrategy {
                 "<tr><td><strong>Total Amount Paid</strong></td><td align='right'>₹" + String.format("%.2f", amount) + "</td></tr>" +
                 "<tr><td><strong>Booking Status</strong></td><td align='right' style='color: #2e7d32; font-weight: bold;'>CONFIRMED</td></tr>" +
                 "</table>" +
-                "<p style='margin-top: 24px;'>You can view or print your digital boarding pass anytime at <a href='http://localhost:5173/manage-booking?pnr=" + pnr + "'>Flyit Manage Booking</a>.</p>" +
+                "<p style='margin-top: 24px;'>You can view or print your digital boarding pass anytime at <a href='" + frontendUrl + "/manage-booking?pnr=" + pnr + "'>Flyit Manage Booking</a>.</p>" +
                 "</div>" +
                 "<div class='footer'>Thank you for flying with Flyit • Safe Travels!</div>" +
                 "</div></body></html>";

@@ -4,9 +4,9 @@ server:
 eureka:
   client:
     serviceUrl:
-      defaultZone: http://localhost:8761/eureka/
+      defaultZone: ${EUREKA_URL:http://localhost:8761/eureka/}
   instance:
-    preferIpAddress: true
+    preferIpAddress: ${EUREKA_PREFER_IP:true}
 
 
 spring:
@@ -22,7 +22,7 @@ spring:
       globalcors:
         corsConfigurations:
           '[/**]':
-            allowedOrigins: "http://localhost:5173"
+            allowedOrigins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
             allowedMethods: "*"
             allowedHeaders: "*"
       server:
@@ -76,7 +76,10 @@ management:
       probability: 1.0 # Tells it to trace 100% of requests (don't do 1.0 in production!)
   zipkin:
     tracing:
-      endpoint: http://localhost:9411/api/v2/spans
+      endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
+
+cors:
+  allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
 
 jwt:
   secret: ${JWT_SECRET:}
