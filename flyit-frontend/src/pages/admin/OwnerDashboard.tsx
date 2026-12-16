@@ -19,8 +19,7 @@ import {
     CheckCircle2, 
     ArrowRight, 
     Plus, 
-    ChevronRight,
-    TrendingUp
+    ChevronRight
 } from 'lucide-react';
 
 const OwnerDashboard: React.FC = () => {
@@ -66,29 +65,38 @@ const OwnerDashboard: React.FC = () => {
 
             const airlineId = currentAirline?.id;
 
-            // 2. Fetch airline-scoped booking stats, recent bookings, aircrafts, and flights
-            const [statsRes, recentRes, aircraftsRes, instancesRes] = await Promise.allSettled([
-                bookingApi.getBookingStats(airlineId),
-                bookingApi.getRecentBookings(airlineId),
-                aircraftsApi.listAircrafts(),
-                instanceApi.getInstancesByAirline(0, 100, undefined, todayStr)
-            ]);
+            // 2. Skip global queries if the owner has not created an airline profile yet
+            if (!airlineId) {
+                setTotalRevenue(0);
+                setActiveBookings(0);
+                setRecentBookings([]);
+                setAircraftCount(0);
+                setFlightsToday(0);
+            } else {
+                // Fetch airline-scoped booking stats, recent bookings, aircrafts, and flights
+                const [statsRes, recentRes, aircraftsRes, instancesRes] = await Promise.allSettled([
+                    bookingApi.getBookingStats(airlineId),
+                    bookingApi.getRecentBookings(airlineId),
+                    aircraftsApi.listAircrafts(),
+                    instanceApi.getInstancesByAirline(0, 100, undefined, todayStr)
+                ]);
 
-            if (statsRes.status === 'fulfilled' && statsRes.value) {
-                setTotalRevenue(statsRes.value.totalRevenue || 0);
-                setActiveBookings(statsRes.value.activeBookings || 0);
-            }
+                if (statsRes.status === 'fulfilled' && statsRes.value) {
+                    setTotalRevenue(statsRes.value.totalRevenue || 0);
+                    setActiveBookings(statsRes.value.activeBookings || 0);
+                }
 
-            if (recentRes.status === 'fulfilled' && Array.isArray(recentRes.value)) {
-                setRecentBookings(recentRes.value);
-            }
+                if (recentRes.status === 'fulfilled' && Array.isArray(recentRes.value)) {
+                    setRecentBookings(recentRes.value);
+                }
 
-            if (aircraftsRes.status === 'fulfilled' && Array.isArray(aircraftsRes.value)) {
-                setAircraftCount(aircraftsRes.value.length);
-            }
+                if (aircraftsRes.status === 'fulfilled' && Array.isArray(aircraftsRes.value)) {
+                    setAircraftCount(aircraftsRes.value.length);
+                }
 
-            if (instancesRes.status === 'fulfilled' && instancesRes.value) {
-                setFlightsToday(instancesRes.value.totalElements || instancesRes.value.content?.length || 0);
+                if (instancesRes.status === 'fulfilled' && instancesRes.value) {
+                    setFlightsToday(instancesRes.value.totalElements || instancesRes.value.content?.length || 0);
+                }
             }
 
             const now = new Date();
@@ -204,16 +212,15 @@ const OwnerDashboard: React.FC = () => {
                         <div className="w-10 h-10 rounded-xl bg-sky-500/10 text-sky-600 dark:text-sky-400 flex items-center justify-center">
                             <Banknote className="w-5 h-5" />
                         </div>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                            <TrendingUp className="w-3 h-3" />
-                            +14.5%
+                        <span className="inline-flex items-center text-[11px] font-bold px-2 py-0.5 rounded-full bg-surface-variant text-outline">
+                            Confirmed INR
                         </span>
                     </div>
 
                     <div>
                         <span className="text-xs font-semibold text-outline block mb-1">Total Revenue</span>
                         <span className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-                            ₹{(totalRevenue > 0 ? totalRevenue : 25510).toLocaleString('en-IN')}
+                            ₹{totalRevenue.toLocaleString('en-IN')}
                         </span>
                     </div>
                 </div>
@@ -224,16 +231,15 @@ const OwnerDashboard: React.FC = () => {
                         <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
                             <Ticket className="w-5 h-5" />
                         </div>
-                        <span className="inline-flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
-                            <TrendingUp className="w-3 h-3" />
-                            +5.2%
+                        <span className="inline-flex items-center text-[11px] font-bold px-2 py-0.5 rounded-full bg-primary/10 text-primary">
+                            Confirmed
                         </span>
                     </div>
 
                     <div>
                         <span className="text-xs font-semibold text-outline block mb-1">Active Bookings</span>
                         <span className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-                            {(activeBookings > 0 ? activeBookings : 18).toLocaleString('en-IN')}
+                            {activeBookings.toLocaleString('en-IN')}
                         </span>
                     </div>
                 </div>
@@ -245,14 +251,14 @@ const OwnerDashboard: React.FC = () => {
                             <PlaneTakeoff className="w-5 h-5" />
                         </div>
                         <span className="inline-flex items-center text-[11px] font-bold px-2 py-0.5 rounded-full bg-surface-variant text-outline">
-                            Steady
+                            Today
                         </span>
                     </div>
 
                     <div>
                         <span className="text-xs font-semibold text-outline block mb-1">Flights Today</span>
                         <span className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-                            {flightsToday > 0 ? flightsToday : 8}
+                            {flightsToday}
                         </span>
                     </div>
                 </div>
