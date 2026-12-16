@@ -1,0 +1,5 @@
+CREATE DATABASE IF NOT EXISTS flyit_user_db;
+CREATE DATABASE IF NOT EXISTS flyit_airline_db;
+CREATE DATABASE IF NOT EXISTS flyit_booking_db;
+CREATE DATABASE IF NOT EXISTS flyit_location_db;
+CREATE DATABASE IF NOT EXISTS flyit_airline_flight_db;

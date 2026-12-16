@@ -67,25 +67,50 @@ Spring Cloud API Gateway (:8080)  ── JWT AuthFilter (X-User-Id / X-User-Role
 
 ---
 
-## Local Setup
-
-### Prerequisites
-- **Java 26** (or JDK matching `microservices/pom.xml`) & **Maven 3.9+**
-- **Node.js 20+** & **npm**
-- **MySQL 8+**, **Redis**, **Apache Kafka** (plus **Zipkin** optional on `:9411`)
+## Running the Project
 
 ### 1. Configure Environment Variables
-Copy `.env.example` to `.env` at the repository root and fill in your local values:
+Copy `.env.example` to `.env` at the repository root and set `DB_PASSWORD`, `JWT_SECRET` (at least 32 characters), and optionally your Razorpay Test Mode keys:
 
 ```bash
 cp .env.example .env
 ```
 
-All Spring Boot services load `.env` automatically via `spring.config.import` (and OS environment variables take precedence). `.env` is ignored by `.gitignore`.
+*(Spring Boot services load `.env` automatically for local Maven runs, and Docker Compose reads `.env` at startup.)*
 
-### 2. Build Shared Library & Backend Services
-Install `common-lib` first so all services resolve shared DTOs and enums:
+---
 
+### Option A: Containerized Backend with Docker Compose (Recommended)
+
+Spins up **MySQL 8.4** (auto-initializing all 5 schemas via `docker/mysql/init.sql`), **Redis**, **Apache Kafka (KRaft)**, **Zipkin**, and all **9 Spring Boot microservices**:
+
+```bash
+docker compose up -d --build
+```
+
+Verify services are healthy and registered:
+- **API Gateway:** `http://localhost:8080`
+- **Eureka Dashboard:** `http://localhost:8761`
+- **Zipkin Tracing UI:** `http://localhost:9411`
+
+Useful commands:
+```bash
+docker compose ps                  # Check container health
+docker compose logs -f booking-service
+docker compose down                # Stop containers (preserves DB & Kafka volumes)
+```
+
+*(Note: For cloud VMs with 4 GB RAM, the compose file defaults each Spring service to `-Xms96m -Xmx224m` / `-Xmx256m`, overridable via `SPRING_JAVA_OPTS`.)*
+
+---
+
+### Option B: Run Backend Locally via Maven
+
+#### Prerequisites
+- **Java 26** & **Maven 3.9+**
+- **MySQL 8+**, **Redis**, **Apache Kafka** (plus **Zipkin** optional on `:9411`)
+
+#### Build Shared Library & Services
 ```bash
 cd microservices/common-lib
 mvn clean install -DskipTests
@@ -99,11 +124,13 @@ Start the services in order:
 2. `api-gateway` (`8080`)
 3. Domain services (`user-service`, `location-service`, `airline-core-service`, `flight-ops-service`, `pricing-service`, `booking-service`, `notification-service`)
 
-### 3. Run the Frontend
+---
+
+### Frontend Setup (`flyit-frontend`)
 ```bash
 cd flyit-frontend
 npm install
 npm run dev
 ```
 
-Open `http://localhost:5173`.
+Open `http://localhost:5173`. When deploying the frontend separately (e.g. Vercel / Render Static Site), set `VITE_API_BASE_URL` to your API Gateway URL and add your frontend origin to `CORS_ALLOWED_ORIGINS` and `FRONTEND_URL` in `.env`.

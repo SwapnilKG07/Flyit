@@ -1,0 +1,311 @@
+x-spring-common: &spring-common
+  restart: unless-stopped
+  networks:
+    - flyit-net
+
+services:
+  # ==========================================
+  # Infrastructure Dependencies
+  # ==========================================
+  mysql:
+    image: mysql:8.4
+    container_name: flyit-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./docker/mysql/init.sql:/docker-entrypoint-initdb.d/01-init-dbs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h localhost -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - flyit-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: flyit-redis
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - flyit-net
+
+  kafka:
+    image: apache/kafka:3.9.0
+    container_name: flyit-kafka
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xms256m -Xmx512m}
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 25s
+    networks:
+      - flyit-net
+
+  zipkin:
+    image: openzipkin/zipkin:latest
+    container_name: flyit-zipkin
+    restart: unless-stopped
+    ports:
+      - "9411:9411"
+    environment:
+      JAVA_OPTS: -Xms64m -Xmx192m
+    networks:
+      - flyit-net
+
+  # ==========================================
+  # Spring Cloud Core (Discovery & Gateway)
+  # ==========================================
+  discovery-server:
+    <<: *spring-common
+    build:
+      context: ./microservices
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: discovery-server
+    image: flyit/discovery-server:latest
+    container_name: flyit-discovery-server
+    ports:
+      - "8761:8761"
+    environment:
+      JAVA_OPTS: ${SPRING_JAVA_OPTS:--Xms96m -Xmx224m}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8761/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+
+  api-gateway:
+    <<: *spring-common
+    build:
+      context: ./microservices
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: api-gateway
+    image: flyit/api-gateway:latest
+    container_name: flyit-api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    environment:
+      JAVA_OPTS: ${SPRING_JAVA_OPTS:--Xms96m -Xmx224m}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://127.0.0.1:5173}
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8080/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ==========================================
+  # Domain Microservices
+  # ==========================================
+  user-service:
+    <<: *spring-common
+    build:
+      context: ./microservices
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: user-service
+    image: flyit/user-service:latest
+    container_name: flyit-user-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      JAVA_OPTS: ${SPRING_JAVA_OPTS:--Xms96m -Xmx224m}
+      USER_DB_URL: jdbc:mysql://mysql:3306/flyit_user_db
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in .env}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+
+  location-service:
+    <<: *spring-common
+    build:
+      context: ./microservices
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: location-service
+    image: flyit/location-service:latest
+    container_name: flyit-location-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      JAVA_OPTS: ${SPRING_JAVA_OPTS:--Xms96m -Xmx224m}
+      LOCATION_DB_URL: jdbc:mysql://mysql:3306/flyit_location_db
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+
+  airline-core-service:
+    <<: *spring-common
+    build:
+      context: ./microservices
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: airline-core-service
+    image: flyit/airline-core-service:latest
+    container_name: flyit-airline-core-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      JAVA_OPTS: ${SPRING_JAVA_OPTS:--Xms96m -Xmx224m}
+      AIRLINE_DB_URL: jdbc:mysql://mysql:3306/flyit_airline_db
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+
+  flight-ops-service:
+    <<: *spring-common
+    build:
+      context: ./microservices
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: flight-ops-service
+    image: flyit/flight-ops-service:latest
+    container_name: flyit-flight-ops-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      JAVA_OPTS: ${SPRING_JAVA_OPTS:--Xms96m -Xmx256m}
+      FLIGHT_OPS_DB_URL: jdbc:mysql://mysql:3306/flyit_airline_flight_db
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+
+  pricing-service:
+    <<: *spring-common
+    build:
+      context: ./microservices
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: pricing-service
+    image: flyit/pricing-service:latest
+    container_name: flyit-pricing-service
+    depends_on:
+      discovery-server:
+        condition: service_healthy
+    environment:
+      JAVA_OPTS: ${SPRING_JAVA_OPTS:--Xms64m -Xmx160m}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+
+  booking-service:
+    <<: *spring-common
+    build:
+      context: ./microservices
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: booking-service
+    image: flyit/booking-service:latest
+    container_name: flyit-booking-service
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      JAVA_OPTS: ${SPRING_JAVA_OPTS:--Xms96m -Xmx256m}
+      BOOKING_DB_URL: jdbc:mysql://mysql:3306/flyit_booking_db
+      DB_USERNAME: ${DB_USERNAME:-root}
+      DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      RAZORPAY_KEY_ID: ${RAZORPAY_KEY_ID:-}
+      RAZORPAY_KEY_SECRET: ${RAZORPAY_KEY_SECRET:-}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+
+  notification-service:
+    <<: *spring-common
+    build:
+      context: ./microservices
+      dockerfile: Dockerfile
+      args:
+        SERVICE_NAME: notification-service
+    image: flyit/notification-service:latest
+    container_name: flyit-notification-service
+    depends_on:
+      kafka:
+        condition: service_healthy
+      discovery-server:
+        condition: service_healthy
+    environment:
+      JAVA_OPTS: ${SPRING_JAVA_OPTS:--Xms64m -Xmx160m}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_MAIL_HOST: ${SPRING_MAIL_HOST:-localhost}
+      SPRING_MAIL_PORT: ${SPRING_MAIL_PORT:-1025}
+      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME:-}
+      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD:-}
+      FRONTEND_URL: ${FRONTEND_URL:-http://localhost:5173}
+      EUREKA_URL: http://discovery-server:8761/eureka/
+      EUREKA_PREFER_IP: "true"
+
+networks:
+  flyit-net:
+    driver: bridge
+
+volumes:
+  mysql_data:
+  kafka_data:
